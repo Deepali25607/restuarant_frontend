@@ -1,12 +1,21 @@
 import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useOrgStore } from '../store/useOrgStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { usePlatformStore } from '../store/usePlatformStore'
 
-// Keeps the document <title> and favicon in sync with whichever org is
-// currently in context — branding store for customer pages, auth store's
-// org payload for admin pages. Falls back to the platform name (managed by
-// super-admin) when nothing more specific is loaded.
+// Keeps the document <title> and favicon in sync with whichever org the
+// current page is about. Both stores persist in localStorage and are shared
+// by every tab, so the route decides which one applies:
+//   • staff consoles (/admin, /kitchen, /cashier) → the signed-in user's org
+//   • platform pages (/super-admin, /signup, /admin/login) → platform brand
+//   • customer pages (everything else) → the restaurant being browsed
+// Otherwise a customer page opened in a new tab would take the name of
+// whichever restaurant's staff last signed in on this browser.
+const STAFF_PREFIXES = ['/admin', '/kitchen', '/cashier']
+const PLATFORM_PREFIXES = ['/super-admin', '/signup', '/admin/login']
+const under = (path, prefixes) =>
+  prefixes.some((p) => path === p || path.startsWith(`${p}/`))
 
 function setFavicon(href) {
   let link = document.querySelector("link[rel='icon']")
@@ -22,7 +31,12 @@ export default function WhitelabelHead() {
   const branding = useOrgStore((s) => s.branding)
   const userOrg = useAuthStore((s) => s.user?.organization)
   const platform = usePlatformStore((s) => s.platform)
-  const active = userOrg || branding || platform
+  const { pathname } = useLocation()
+  const active = under(pathname, PLATFORM_PREFIXES)
+    ? platform
+    : under(pathname, STAFF_PREFIXES)
+      ? userOrg || platform
+      : branding || platform
 
   useEffect(() => {
     const name = active?.name || platform?.name || 'Masala Story'

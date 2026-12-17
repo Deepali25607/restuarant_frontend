@@ -64,9 +64,11 @@ import { usePlatformStore, loadPlatformBranding } from '../../store/usePlatformS
 // it from the current origin so the link is copy-paste ready on whatever host
 // the console is served from (localhost, staging, prod). The slug is derived
 // from the org's name at creation time, so this URL always routes to the
-// right restaurant.
+// right restaurant. It must include the deploy sub-path (BASE_URL is
+// "/OrderNow/" in prod, "/" in dev), or a pasted link lands on the bare domain.
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
 const customerUrlFor = (slug) =>
-  `${typeof window !== 'undefined' ? window.location.origin : ''}/order/${slug}`
+  `${typeof window !== 'undefined' ? window.location.origin : ''}${basePath}/order/${slug}`
 
 const blank = {
   name: '',
@@ -708,7 +710,7 @@ function OrgDialog({ initial, onClose, onSave, onChange }) {
             label="Slug (URL)"
             value={initial.slug}
             onChange={(v) => onChange({ slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '-') })}
-            help="Customer URL: /order/<slug> · QR target: /order/<slug>/<table>"
+            help={`Customer URL: ${basePath}/order/<slug> · QR target: ${basePath}/order/<slug>/<table>`}
           />
           <Field label="Logo URL" value={initial.logoUrl} onChange={(v) => onChange({ logoUrl: v })} />
           <div>
