@@ -109,14 +109,16 @@ export default function CashierPortal() {
     }
   }, [token])
 
-  if (!token || !user) {
-    return <Navigate to="/admin/login" replace state={{ from: '/cashier' }} />
-  }
-
+  // Hooks must all run before the signed-out early return below, or React
+  // throws "rendered fewer hooks than expected" when the user signs out.
   const sortedGroups = useMemo(
     () => [...groups].sort((a, b) => Number(a.tableNo) - Number(b.tableNo)),
     [groups],
   )
+
+  if (!token || !user) {
+    return <Navigate to="/admin/login" replace state={{ from: '/cashier' }} />
+  }
 
   return (
     <div className="min-h-screen">

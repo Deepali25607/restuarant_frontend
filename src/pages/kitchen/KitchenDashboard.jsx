@@ -136,10 +136,8 @@ export default function KitchenDashboard() {
     setPrefs({ push: !prefs.push })
   }
 
-  if (!token || !user) {
-    return <Navigate to="/admin/login" replace state={{ from: '/kitchen' }} />
-  }
-
+  // Hooks must all run before the signed-out early return below, or React
+  // throws "rendered fewer hooks than expected" when the user signs out.
   const counts = useMemo(() => {
     const c = {}
     FILTERS.forEach((f) => {
@@ -147,6 +145,10 @@ export default function KitchenDashboard() {
     })
     return c
   }, [orders])
+
+  if (!token || !user) {
+    return <Navigate to="/admin/login" replace state={{ from: '/kitchen' }} />
+  }
 
   const filter = FILTERS.find((f) => f.key === tab)
   const visible = orders
