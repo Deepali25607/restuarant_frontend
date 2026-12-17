@@ -16,11 +16,11 @@ export default function Layout() {
   const serviceType = useSessionStore((s) => s.serviceType)
   const cartCount = useSessionStore(selectCartCount)
   const branding = useOrgStore((s) => s.branding)
-  const platformName = usePlatformStore((s) => s.platform?.name) || 'Masala Story'
-  const onWelcome = location.pathname === '/'
+  const platformName = usePlatformStore((s) => s.platform?.name) || 'OrderNow'
+  const onWelcome = location.pathname === '/welcome'
 
   // Whatever org the customer is on drives the header / footer. We never
-  // want to leak the platform brand ("Masala Story") onto a tenant's page.
+  // want to leak the platform brand ("OrderNow") onto a tenant's page.
   const orgName = branding?.name || ''
   const orgThemeColor = branding?.themeColor || '#ea580c'
   const orgLogoUrl = branding?.logoUrl || ''

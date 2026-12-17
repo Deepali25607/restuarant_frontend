@@ -8,7 +8,7 @@ import { usePlatformStore } from '../store/usePlatformStore'
 // current page is about. Both stores persist in localStorage and are shared
 // by every tab, so the route decides which one applies:
 //   • staff consoles (/admin, /kitchen, /cashier) → the signed-in user's org
-//   • platform pages (/super-admin, /signup, /admin/login) → platform brand
+//   • platform pages (/, /super-admin, /signup, /admin/login) → platform brand
 //   • customer pages (everything else) → the restaurant being browsed
 // Otherwise a customer page opened in a new tab would take the name of
 // whichever restaurant's staff last signed in on this browser.
@@ -32,14 +32,14 @@ export default function WhitelabelHead() {
   const userOrg = useAuthStore((s) => s.user?.organization)
   const platform = usePlatformStore((s) => s.platform)
   const { pathname } = useLocation()
-  const active = under(pathname, PLATFORM_PREFIXES)
+  const active = pathname === '/' || under(pathname, PLATFORM_PREFIXES)
     ? platform
     : under(pathname, STAFF_PREFIXES)
       ? userOrg || platform
       : branding || platform
 
   useEffect(() => {
-    const name = active?.name || platform?.name || 'Masala Story'
+    const name = active?.name || platform?.name || 'OrderNow'
     document.title = name
     const logoUrl = active?.logoUrl || platform?.logoUrl
     if (logoUrl) setFavicon(logoUrl)

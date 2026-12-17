@@ -183,6 +183,7 @@ export default function Cart() {
         const resp = await openRazorpayCheckout({
           keyId: rzpOrder.keyId,
           rzpOrder,
+          name: branding?.name,
           description: `${locationLabel({ serviceType, tableNo })} · ${cart.length} items`,
           onDismiss: () => toast.message(intl.formatMessage({ id: 'cart.cancelled' })),
         })

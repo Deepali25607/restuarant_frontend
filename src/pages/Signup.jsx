@@ -23,10 +23,12 @@ import clsx from 'clsx'
 import { fetchPublicPlans, signupRequest, verifySignup, validateCoupon } from '../lib/api'
 import { openRazorpayCheckout } from '../lib/razorpay'
 import { useAuthStore } from '../store/useAuthStore'
+import { usePlatformStore } from '../store/usePlatformStore'
 
 const CONTACT_EMAIL = 'sales@masalastory.com'
 
 export default function Signup() {
+  const platformName = usePlatformStore((s) => s.platform?.name) || 'OrderNow'
   const navigate = useNavigate()
   const setAuth = useAuthStore((s) => s.setAuth)
   const [plans, setPlans] = useState([])
@@ -113,7 +115,7 @@ export default function Signup() {
           keyId: res.keyId,
           rzpOrder: res.rzpOrder,
           customer: { name: form.name, email: form.email, contact: form.phone },
-          description: `Masala Story — ${selectedPlan.label} plan`,
+          description: `${platformName} — ${selectedPlan.label} plan`,
           onDismiss: () => toast.message('Payment cancelled — your spot is saved, try again anytime.'),
         })
         if (!resp) {
@@ -150,7 +152,7 @@ export default function Signup() {
             <div className="h-9 w-9 rounded-full bg-curry-gradient flex items-center justify-center shadow-warm">
               <Flame className="h-5 w-5 text-white" />
             </div>
-            <span className="font-display text-xl text-masala-900 dark:text-saffron-100">Masala Story</span>
+            <span className="font-display text-xl text-masala-900 dark:text-saffron-100">{platformName}</span>
           </Link>
           <Link to="/admin/login" className="text-sm font-semibold text-masala-700 dark:text-saffron-200 hover:text-masala-900">
             Already have an account? <span className="text-saffron-600">Sign in</span>

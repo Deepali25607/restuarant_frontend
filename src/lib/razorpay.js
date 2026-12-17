@@ -1,3 +1,5 @@
+import { usePlatformStore } from '../store/usePlatformStore'
+
 let scriptPromise = null
 
 export function loadRazorpay() {
@@ -14,9 +16,12 @@ export function loadRazorpay() {
   return scriptPromise
 }
 
+// `name` is the merchant shown in the dialog: the restaurant for customer
+// bills, the platform for plan purchases.
 export async function openRazorpayCheckout({
   keyId,
   rzpOrder,
+  name,
   customer,
   description,
   onSuccess,
@@ -30,7 +35,7 @@ export async function openRazorpayCheckout({
       amount: rzpOrder.amount,
       currency: rzpOrder.currency,
       order_id: rzpOrder.id,
-      name: 'Masala Story',
+      name: name || usePlatformStore.getState().platform?.name || 'OrderNow',
       description,
       prefill: customer || {},
       theme: { color: '#ea580c' },

@@ -4,8 +4,10 @@ import { motion } from 'framer-motion'
 import { Lock, Mail, Eye, EyeOff, ShieldCheck, Flame } from 'lucide-react'
 import { loginRequest } from '../../lib/api'
 import { useAuthStore } from '../../store/useAuthStore'
+import { usePlatformStore } from '../../store/usePlatformStore'
 
 export default function AdminLogin() {
+  const platformName = usePlatformStore((s) => s.platform?.name) || 'OrderNow'
   const navigate = useNavigate()
   const location = useLocation()
   const setAuth = useAuthStore((s) => s.setAuth)
@@ -55,7 +57,7 @@ export default function AdminLogin() {
               <Flame className="h-5 w-5" />
             </div>
             <div className="leading-tight">
-              <div className="font-display text-xl">Masala Story</div>
+              <div className="font-display text-xl">{platformName}</div>
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-80">
                 Operations Console
               </div>
@@ -94,7 +96,7 @@ export default function AdminLogin() {
             <div className="h-10 w-10 rounded-full bg-curry-gradient flex items-center justify-center shadow-warm">
               <Flame className="h-5 w-5 text-white" />
             </div>
-            <div className="font-display text-xl text-masala-900">Masala Story</div>
+            <div className="font-display text-xl text-masala-900">{platformName}</div>
           </div>
 
           <span className="eyebrow">Operations Console</span>

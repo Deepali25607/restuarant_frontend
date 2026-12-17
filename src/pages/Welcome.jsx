@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { FormattedMessage, useIntl } from 'react-intl'
 import clsx from 'clsx'
@@ -118,6 +118,10 @@ export default function Welcome() {
   const orgName = branding?.name || ''
   const orgThemeColor = branding?.themeColor || '#ea580c'
   const hasOrg = !!orgKey && !!branding
+
+  // This is a restaurant's landing; with no restaurant chosen yet, send the
+  // visitor to the platform directory to pick one. (All hooks run above.)
+  if (!hasOrg) return <Navigate to="/" replace />
 
   return (
     <div className="relative overflow-hidden">

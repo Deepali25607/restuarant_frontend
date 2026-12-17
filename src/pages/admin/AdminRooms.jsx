@@ -19,6 +19,7 @@ const customerOrigin =
 export default function AdminRooms() {
   const orgSlug = useAuthStore((s) => s.user?.organization?.slug || '')
   const orgName = useAuthStore((s) => s.user?.organization?.name || '')
+  const themeColor = useAuthStore((s) => s.user?.organization?.themeColor || '')
   const roomChannelOff = useAuthStore((s) => s.user?.organization?.channels?.room === false)
   const [rooms, setRooms] = useState([])
   const [error, setError] = useState('')
@@ -177,6 +178,7 @@ export default function AdminRooms() {
           serviceType="room"
           orgSlug={orgSlug}
           orgName={orgName}
+          themeColor={themeColor}
           customerOrigin={customerOrigin}
           onClose={() => setBulkSheet(false)}
         />

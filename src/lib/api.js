@@ -53,6 +53,17 @@ export const fetchPlatformBranding = () =>
   api.get('/platform/branding').then((r) => r.data)
 export const updatePlatformBranding = (patch) =>
   api.patch('/platform/branding', patch).then((r) => r.data)
+// Super-admin: look up map coordinates for an address (nothing is saved).
+export const geocodeOrgAddress = (parts) => api.post('/super-admin/geocode', parts).then((r) => r.data)
+// City name for the visitor's position (homepage location bar). Rounded to
+// 2 decimals (~1 km) before it leaves the browser; sent in the body so it
+// stays out of URLs and proxy logs.
+export const fetchVisitorCity = ({ latitude, longitude }) =>
+  api
+    .post('/geo/city', { lat: Math.round(latitude * 100) / 100, lng: Math.round(longitude * 100) / 100 })
+    .then((r) => r.data)
+// Public directory of active restaurants for the platform homepage.
+export const fetchRestaurants = () => api.get('/restaurants').then((r) => r.data)
 export const fetchOrgBranding = (slugOrId) =>
   api.get(`/organizations/${slugOrId}/branding`).then((r) => r.data)
 
@@ -182,6 +193,13 @@ export const fetchReportsSummary = (params) =>
 
 export const fetchReportsAnalytics = (params) =>
   api.get('/admin/reports/analytics', { params }).then((r) => r.data)
+
+// Module-based reports: the catalogue (modules, reports, filter options) and
+// one report's table. See resto-backend/reports.js.
+export const fetchReportCatalog = () => api.get('/admin/reports/catalog').then((r) => r.data)
+
+export const runReport = (key, params) =>
+  api.get(`/admin/reports/run/${encodeURIComponent(key)}`, { params }).then((r) => r.data)
 
 export const fetchBillingTables = () =>
   api.get('/admin/billing/tables').then((r) => r.data)

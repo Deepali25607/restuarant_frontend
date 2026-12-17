@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import Home from './pages/Home.jsx'
 import Welcome from './pages/Welcome.jsx'
 import Menu from './pages/Menu.jsx'
 import Cart from './pages/Cart.jsx'
@@ -42,8 +43,11 @@ export default function App() {
     <>
       <WhitelabelHead />
     <Routes>
+      {/* Platform homepage: OrderNow brand + restaurant directory. */}
+      <Route path="/" element={<Home />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<Welcome />} />
+        {/* A restaurant's own landing (pick table / room / takeaway). */}
+        <Route path="/welcome" element={<Welcome />} />
         <Route path="/menu" element={<Menu />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/track/:orderId" element={<Tracking />} />

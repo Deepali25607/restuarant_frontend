@@ -33,6 +33,8 @@ import {
   Ticket,
   Trash2,
   Loader2,
+  MapPin,
+  LocateFixed,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
@@ -41,6 +43,7 @@ import {
   fetchOrganizations,
   createOrganization,
   updateOrganization,
+  geocodeOrgAddress,
   extendSubscription,
   cancelSubscription,
   reactivateSubscription,
@@ -59,6 +62,9 @@ import {
 } from '../../lib/api'
 import { useAuthStore } from '../../store/useAuthStore'
 import { usePlatformStore, loadPlatformBranding } from '../../store/usePlatformStore'
+import { INDIAN_STATES, isValidPincode, localityLine } from '../../lib/address'
+import { getCurrentPosition } from '../../lib/geo'
+import RestaurantQrDialog from '../../components/admin/RestaurantQrDialog'
 
 // The customer-facing landing for a restaurant is `/order/<slug>`. We build
 // it from the current origin so the link is copy-paste ready on whatever host
@@ -76,6 +82,9 @@ const blank = {
   themeColor: '#ea580c',
   logoUrl: '',
   address: '',
+  city: '',
+  state: '',
+  pincode: '',
   gstNumber: '',
   contactPhone: '',
   contactEmail: '',
@@ -101,6 +110,7 @@ export default function SuperAdmin() {
   const [managing, setManaging] = useState(null) // org currently in Manage Subscription dialog
   const [editingPlatform, setEditingPlatform] = useState(false)
   const [created, setCreated] = useState(null) // freshly onboarded org → show its URL
+  const [qrOrg, setQrOrg] = useState(null) // org whose shareable QR is open
   const [view, setView] = useState('orgs') // 'orgs' | 'plans' | 'coupons'
 
   useEffect(() => {
@@ -127,6 +137,10 @@ export default function SuperAdmin() {
 
   const saveOrg = async () => {
     setError('')
+    if (!isValidPincode(editing.pincode)) {
+      toast.error('Pincode must be a 6-digit number')
+      return
+    }
     try {
       if (editing.id) {
         const updated = await updateOrganization(editing.id, editing)
@@ -182,7 +196,7 @@ export default function SuperAdmin() {
               )}
             </div>
             <div className="leading-tight">
-              <div className="font-display text-lg">{platform?.name || 'Masala Story'}</div>
+              <div className="font-display text-lg">{platform?.name || 'OrderNow'}</div>
               <div className="text-[10px] uppercase tracking-[0.3em] text-saffron-700 dark:text-saffron-300">
                 Platform Console
               </div>
@@ -301,6 +315,7 @@ export default function SuperAdmin() {
               onEdit={() => setEditing({ ...org })}
               onToggleActive={() => toggleActive(org)}
               onManage={() => setManaging(org)}
+              onQr={() => setQrOrg(org)}
             />
           ))}
           {orgs.length === 0 && (
@@ -342,7 +357,21 @@ export default function SuperAdmin() {
           />
         )}
         {created && (
-          <NewOrgDialog org={created} onClose={() => setCreated(null)} />
+          <NewOrgDialog
+            org={created}
+            onClose={() => setCreated(null)}
+            onQr={() => {
+              setQrOrg(created)
+              setCreated(null)
+            }}
+          />
+        )}
+        {qrOrg && (
+          <RestaurantQrDialog
+            org={qrOrg}
+            url={customerUrlFor(qrOrg.slug)}
+            onClose={() => setQrOrg(null)}
+          />
         )}
       </AnimatePresence>
     </div>
@@ -405,7 +434,7 @@ function SubscriptionBadge({ subscription }) {
   )
 }
 
-function OrgCard({ org, onEdit, onToggleActive, onManage }) {
+function OrgCard({ org, onEdit, onToggleActive, onManage, onQr }) {
   // No table number — OrderEntry sets the org and bounces to the welcome
   // page where the diner picks a table. Hard-coding `/1` breaks the demo
   // whenever Table 1 happens to be held by an open order.
@@ -454,9 +483,10 @@ function OrgCard({ org, onEdit, onToggleActive, onManage }) {
           <div className="text-[11px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {org.id} · /{org.slug}
           </div>
-          {org.address && (
+          {(org.address || localityLine(org)) && (
             <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              {org.address}
+              {org.address && <div>{org.address}</div>}
+              {localityLine(org) && <div>{localityLine(org)}</div>}
             </div>
           )}
         </div>
@@ -479,6 +509,15 @@ function OrgCard({ org, onEdit, onToggleActive, onManage }) {
             {fullUrl}
           </span>
           <CopyButton text={fullUrl} />
+          <button
+            type="button"
+            onClick={onQr}
+            className="p-1.5 rounded-full hover:bg-saffron-100 dark:hover:bg-masala-700 text-saffron-700 dark:text-saffron-300"
+            title="QR code — download to share with the owner"
+            aria-label={`QR code for ${org.name}`}
+          >
+            <QrCode className="h-3.5 w-3.5" />
+          </button>
           <Link
             to={customerUrl}
             target="_blank"
@@ -567,7 +606,7 @@ function CopyButton({ text, className }) {
   )
 }
 
-function NewOrgDialog({ org, onClose }) {
+function NewOrgDialog({ org, onClose, onQr }) {
   const url = customerUrlFor(org.slug)
   return (
     <motion.div
@@ -617,6 +656,13 @@ function NewOrgDialog({ org, onClose }) {
             </span>
             <CopyButton text={url} />
           </div>
+          <button
+            type="button"
+            onClick={onQr}
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-saffron-700 hover:underline dark:text-saffron-300"
+          >
+            <QrCode className="h-3.5 w-3.5" /> Get QR code to share with the owner
+          </button>
         </div>
 
         {org.admin?.email && (
@@ -733,8 +779,44 @@ function OrgDialog({ initial, onClose, onSave, onChange }) {
             </div>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Address" value={initial.address} onChange={(v) => onChange({ address: v })} />
+            <Field label="Address" value={initial.address} onChange={(v) => onChange({ address: v })} help="Building, street, area" />
           </div>
+          <Field label="City" value={initial.city} onChange={(v) => onChange({ city: v })} />
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-widest text-masala-700 dark:text-saffron-300">State</span>
+            <select
+              value={initial.state || ''}
+              onChange={(e) => onChange({ state: e.target.value })}
+              className="mt-1.5 w-full rounded-2xl border px-3 py-2.5 text-sm outline-none"
+              style={{ background: 'var(--input-bg)', borderColor: 'var(--input-border)', color: 'var(--text)' }}
+            >
+              <option value="">Select state…</option>
+              {/* Keep a value that isn't in the list (e.g. typed before this
+                  dropdown existed) selectable instead of silently dropping it. */}
+              {initial.state && !INDIAN_STATES.includes(initial.state) && (
+                <option value={initial.state}>{initial.state}</option>
+              )}
+              {INDIAN_STATES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-widest text-masala-700 dark:text-saffron-300">Pincode</span>
+            <input
+              value={initial.pincode || ''}
+              onChange={(e) => onChange({ pincode: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) })}
+              inputMode="numeric"
+              placeholder="6 digits"
+              className="mt-1.5 w-full rounded-2xl border px-3 py-2.5 text-sm outline-none"
+              style={{ background: 'var(--input-bg)', borderColor: 'var(--input-border)', color: 'var(--text)' }}
+            />
+            {!isValidPincode(initial.pincode) && (
+              <div className="text-[10px] mt-1 text-chilli-600 dark:text-chilli-300">Pincode must be 6 digits</div>
+            )}
+          </label>
+          <div className="hidden sm:block" />
+          <MapLocationField initial={initial} onChange={onChange} />
           <Field label="GST number" value={initial.gstNumber} onChange={(v) => onChange({ gstNumber: v })} />
           <Field label="Subscription plan" value={initial.subscriptionPlan} onChange={(v) => onChange({ subscriptionPlan: v })} help="trial · monthly · yearly · enterprise" />
           <Field label="Contact phone" value={initial.contactPhone} onChange={(v) => onChange({ contactPhone: v })} />
@@ -824,6 +906,77 @@ function OrgDialog({ initial, onClose, onSave, onChange }) {
         </div>
       </motion.div>
     </motion.div>
+  )
+}
+
+// Restaurant map position, used to sort the public homepage by distance.
+// The server fills it in from the address on save; this lets the admin check
+// it, look it up now, use their device's position (when standing at the
+// restaurant), or type it in.
+function MapLocationField({ initial, onChange }) {
+  const [busy, setBusy] = useState('')
+  const located = Number.isFinite(Number(initial.latitude)) && initial.latitude !== null && initial.latitude !== ''
+  const findFromAddress = async () => {
+    setBusy('address')
+    try {
+      const hit = await geocodeOrgAddress({ address: initial.address, city: initial.city, state: initial.state, pincode: initial.pincode })
+      onChange({ latitude: hit.latitude, longitude: hit.longitude })
+      toast.success(hit.precision === 'address' ? 'Found the address on the map' : `Located by ${hit.precision} (approximate)`)
+    } catch (e) {
+      toast.error(e?.response?.data?.message || e.message)
+    } finally {
+      setBusy('')
+    }
+  }
+  const useMyLocation = async () => {
+    setBusy('device')
+    try {
+      const p = await getCurrentPosition()
+      onChange({ latitude: Number(p.latitude.toFixed(6)), longitude: Number(p.longitude.toFixed(6)) })
+    } catch (e) {
+      toast.error(e.message === 'denied' ? 'Location permission was denied' : 'Could not get your location')
+    } finally {
+      setBusy('')
+    }
+  }
+  const coordInput = (key, label) => (
+    <label className="block flex-1 min-w-[130px]">
+      <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>{label}</span>
+      <input
+        value={initial[key] ?? ''}
+        onChange={(e) => onChange({ [key]: e.target.value === '' ? null : e.target.value })}
+        inputMode="decimal"
+        placeholder="—"
+        className="mt-1 w-full rounded-2xl border px-3 py-2 text-sm font-mono outline-none"
+        style={{ background: 'var(--input-bg)', borderColor: 'var(--input-border)', color: 'var(--text)' }}
+      />
+    </label>
+  )
+  return (
+    <div className="sm:col-span-2 rounded-2xl border border-saffron-200/70 dark:border-masala-700 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-widest text-masala-700 dark:text-saffron-300 inline-flex items-center gap-1.5">
+          <MapPin className="h-3.5 w-3.5" /> Map location
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={findFromAddress} disabled={!!busy} className="btn-ghost !py-1 !px-3 text-xs">
+            {busy === 'address' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />} Find from address
+          </button>
+          <button type="button" onClick={useMyLocation} disabled={!!busy} className="btn-ghost !py-1 !px-3 text-xs">
+            {busy === 'device' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />} Use my current location
+          </button>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {coordInput('latitude', 'Latitude')}
+        {coordInput('longitude', 'Longitude')}
+      </div>
+      <div className="text-[10px] mt-1.5 opacity-70">
+        {located
+          ? 'Used to show this restaurant to nearby customers on the homepage.'
+          : 'Not located yet. It is looked up from the address when you save, or set it here.'}
+      </div>
+    </div>
   )
 }
 

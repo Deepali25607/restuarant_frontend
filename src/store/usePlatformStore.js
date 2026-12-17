@@ -7,8 +7,8 @@ import { fetchPlatformBranding } from '../lib/api'
 // network call resolves. Refreshed on every app boot via loadPlatform().
 
 const DEFAULT = {
-  name: 'Masala Story',
-  tagline: 'A taste of India',
+  name: 'OrderNow',
+  tagline: 'Powered by Nexussoftlab',
   logoUrl: '',
   themeColor: '#ea580c',
   contactEmail: '',

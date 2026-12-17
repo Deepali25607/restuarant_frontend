@@ -37,6 +37,7 @@ const customerOrigin =
 export default function AdminTables() {
   const orgSlug = useAuthStore((s) => s.user?.organization?.slug || '')
   const orgName = useAuthStore((s) => s.user?.organization?.name || '')
+  const themeColor = useAuthStore((s) => s.user?.organization?.themeColor || '')
   const tableChannelOff = useAuthStore((s) => s.user?.organization?.channels?.table === false)
   const [tables, setTables] = useState([])
   const [error, setError] = useState('')
@@ -216,6 +217,7 @@ export default function AdminTables() {
           tables={tables}
           orgSlug={orgSlug}
           orgName={orgName}
+          themeColor={themeColor}
           customerOrigin={customerOrigin}
           onClose={() => setBulkSheet(false)}
         />

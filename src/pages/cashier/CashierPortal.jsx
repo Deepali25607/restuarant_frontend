@@ -363,6 +363,7 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
       const resp = await openRazorpayCheckout({
         keyId: rzpOrder.keyId,
         rzpOrder,
+        name: user?.organization?.name,
         description: `${locationLabel(group)}`,
         onDismiss: () => onError('Customer cancelled the payment'),
       })

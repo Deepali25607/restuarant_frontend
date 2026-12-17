@@ -32,7 +32,7 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, token, logout, updateUser } = useAuthStore()
-  const platformName = usePlatformStore((s) => s.platform?.name) || 'Masala Story'
+  const platformName = usePlatformStore((s) => s.platform?.name) || 'OrderNow'
   const [pwOpen, setPwOpen] = useState(false)
   // Ordering channels the restaurant has switched off (Settings → Ordering
   // channels) hide their tab. Missing flags (older sessions) count as on.

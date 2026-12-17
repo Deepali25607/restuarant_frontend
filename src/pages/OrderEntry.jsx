@@ -42,7 +42,7 @@ export default function OrderEntry({ serviceType = 'table' }) {
           return null
         }
         if (!tableNo) {
-          navigate('/', { replace: true })
+          navigate('/welcome', { replace: true })
           return null
         }
         return fetchLocation(serviceType, tableNo, existingSessionId || undefined)
@@ -167,7 +167,7 @@ export default function OrderEntry({ serviceType = 'table' }) {
             </form>
 
             <button
-              onClick={() => navigate('/', { replace: true })}
+              onClick={() => navigate('/welcome', { replace: true })}
               className="btn-ghost mt-4"
             >
               Back to landing

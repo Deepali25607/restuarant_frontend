@@ -46,7 +46,7 @@ export default function Menu() {
   useEffect(() => {
     // Takeaway has no tableNo; table/room must have one to be a valid session.
     if (!tableNo && !isTakeaway) {
-      navigate('/')
+      navigate('/welcome')
       return
     }
     Promise.all([fetchMenu(), fetchCategories()])

@@ -165,6 +165,10 @@
 .print-sheet {
   background: white;
   color: black;
+  /* Keep the chosen QR card colours when printing (browsers drop
+     backgrounds by default). */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .print-sheet [data-print-hide] { /* nothing when on-screen */ }
 @media print {

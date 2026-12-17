@@ -59,7 +59,7 @@ export default function Rating() {
           <button
             onClick={() => {
               clearTable()
-              navigate('/')
+              navigate('/welcome')
             }}
             className="btn-primary mt-6"
           >
