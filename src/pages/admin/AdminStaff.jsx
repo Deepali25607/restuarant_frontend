@@ -144,8 +144,10 @@ export default function AdminStaff() {
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-saffron-50/60 dark:bg-masala-700/40">
+          {/* Below md each row stacks into a card (block/flex display); from md up
+              it is a normal table. */}
+          <table className="w-full text-sm block md:table">
+            <thead className="hidden md:table-header-group bg-saffron-50/60 dark:bg-masala-700/40">
               <tr className="text-left text-xs uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
                 <th className="px-4 py-3">Person</th>
                 <th className="px-4 py-3">Email</th>
@@ -154,10 +156,10 @@ export default function AdminStaff() {
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-saffron-100 dark:divide-masala-700">
+            <tbody className="block md:table-row-group divide-y divide-saffron-100 dark:divide-masala-700">
               {staff.map((u) => (
-                <tr key={u.id} className={clsx('hover:bg-saffron-50/40 dark:hover:bg-masala-700/30', u.active === false && 'opacity-60')}>
-                  <td className="px-4 py-3">
+                <tr key={u.id} className={clsx('flex flex-wrap items-center gap-x-2 gap-y-2.5 p-4 md:p-0 md:table-row hover:bg-saffron-50/40 dark:hover:bg-masala-700/30', u.active === false && 'opacity-60')}>
+                  <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3">
                     <div className="flex items-center gap-3">
                       <div className={clsx('h-9 w-9 rounded-full text-white font-bold flex items-center justify-center', u.active === false ? 'bg-masala-400' : 'bg-curry-gradient')}>
                         {u.name?.[0]?.toUpperCase()}
@@ -179,8 +181,8 @@ export default function AdminStaff() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>{u.email}</td>
-                  <td className="px-4 py-3">
+                  <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3 break-all text-xs md:text-sm" style={{ color: 'var(--text-muted)' }}>{u.email}</td>
+                  <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3">
                     <span
                       className={clsx(
                         'inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full',
@@ -190,7 +192,7 @@ export default function AdminStaff() {
                       <ShieldCheck className="h-3 w-3" /> {u.role}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3">
                     {u.hasCustomPermissions ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-amber-100 text-amber-800">
                         <Sparkles className="h-3 w-3" /> Custom · {u.permissions?.length || 0}
@@ -201,8 +203,8 @@ export default function AdminStaff() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex gap-1 flex-wrap justify-end">
+                  <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3 md:text-right">
+                    <div className="inline-flex gap-1 flex-wrap md:justify-end">
                       {canGrantPerms && (
                         <button
                           onClick={() => setPermTarget(u)}

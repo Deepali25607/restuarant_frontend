@@ -133,7 +133,7 @@ export default function CashierPortal() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-3">
             <div className="card !shadow-none !bg-cream px-3 py-1.5 flex items-center gap-2">
               <Coins className="h-4 w-4 text-emerald-700" />
               <div className="leading-tight">
@@ -147,11 +147,11 @@ export default function CashierPortal() {
             </div>
             <ThemeToggle />
             {(user.permissions || []).includes('dashboard.view') && (
-              <button onClick={() => navigate('/admin')} className="btn-ghost" aria-label="Console">
+              <button onClick={() => navigate('/admin')} className="btn-ghost !px-2.5 sm:!px-4" aria-label="Console">
                 <LayoutGrid className="h-4 w-4" /> <span className="hidden sm:inline">Console</span>
               </button>
             )}
-            <button onClick={() => setPwOpen(true)} className="btn-ghost" aria-label="Change password">
+            <button onClick={() => setPwOpen(true)} className="btn-ghost !px-2.5 sm:!px-4" aria-label="Change password">
               <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Password</span>
             </button>
             <button
@@ -159,9 +159,10 @@ export default function CashierPortal() {
                 logout()
                 navigate('/admin/login')
               }}
-              className="btn-ghost"
+              className="btn-ghost !px-2.5 sm:!px-4"
+              aria-label="Logout"
             >
-              <LogOut className="h-4 w-4" /> Logout
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>

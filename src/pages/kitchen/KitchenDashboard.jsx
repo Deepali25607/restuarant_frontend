@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { formatAge } from '../../lib/time'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -374,7 +375,7 @@ function KOTCard({ order, onAdvance }) {
             )}
           >
             <Clock className="h-3 w-3" />
-            {ageMin} min
+            {formatAge(ageMin)}
           </div>
         </div>
       </div>

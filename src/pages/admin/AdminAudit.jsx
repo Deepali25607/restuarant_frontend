@@ -170,8 +170,10 @@ export default function AdminAudit() {
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-saffron-50/60">
+          {/* Below md each row stacks into a card (block/flex display); from md up
+              it is a normal table. */}
+          <table className="w-full text-sm block md:table">
+            <thead className="hidden md:table-header-group bg-saffron-50/60">
               <tr className="text-left text-xs uppercase tracking-widest text-masala-700">
                 <th className="px-4 py-3">When</th>
                 <th className="px-4 py-3">Who</th>
@@ -179,7 +181,7 @@ export default function AdminAudit() {
                 <th className="px-4 py-3">What</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-saffron-100">
+            <tbody className="block md:table-row-group divide-y divide-saffron-100">
               {data.items.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-12 text-center text-masala-600">
@@ -192,12 +194,12 @@ export default function AdminAudit() {
                     key={a.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="hover:bg-saffron-50/40"
+                    className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 md:p-0 md:table-row hover:bg-saffron-50/40"
                   >
-                    <td className="px-4 py-3 text-xs text-masala-600 whitespace-nowrap">
+                    <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3 text-xs text-masala-600 whitespace-nowrap">
                       {new Date(a.createdAt).toLocaleString()}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-8 w-8 rounded-full bg-curry-gradient text-white text-xs font-bold flex items-center justify-center">
                           {a.actorName?.[0]?.toUpperCase() || '?'}
@@ -215,7 +217,7 @@ export default function AdminAudit() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="flex md:table-cell items-center gap-2 w-full md:w-auto px-0 py-0 md:px-4 md:py-3">
                       <span
                         className={clsx(
                           'inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full',
@@ -224,12 +226,12 @@ export default function AdminAudit() {
                       >
                         {a.action.replace('_', ' ')}
                       </span>
-                      <div className="text-[10px] text-masala-600 mt-1">{a.entity}</div>
+                      <div className="text-[10px] text-masala-600 md:mt-1">{a.entity}</div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3 break-words">
                       <div className="text-masala-900">{a.summary}</div>
                       {a.entityId && (
-                        <div className="text-[10px] font-mono text-masala-500 mt-0.5">
+                        <div className="text-[10px] font-mono text-masala-500 mt-0.5 break-all">
                           {a.entityId}
                         </div>
                       )}

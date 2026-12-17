@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatAge } from '../../lib/time'
 import { motion } from 'framer-motion'
 import { Activity, Filter, ChefHat, Bell, CheckCircle2, Clock, Flame, HandPlatter, Soup, AlertTriangle, ArrowRight, Loader2, Lock, QrCode } from 'lucide-react'
 import clsx from 'clsx'
@@ -180,7 +181,7 @@ function OrderCard({ order, onSetStatus }) {
             {status.label}
           </span>
           <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-            <Clock className="h-3 w-3" /> {ageMin} min
+            <Clock className="h-3 w-3" /> {formatAge(ageMin)}
           </span>
           <span
             className={clsx(

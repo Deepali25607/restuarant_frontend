@@ -93,24 +93,24 @@ export default function AdminDashboard() {
         <h1 className="section-heading mt-1">Restaurant pulse</h1>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map((c, i) => (
           <motion.div
             key={c.label}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className="card p-5 relative overflow-hidden"
+            className="card p-4 sm:p-5 relative overflow-hidden"
           >
             <div className={`absolute -top-10 -right-10 h-28 w-28 rounded-full bg-gradient-to-br ${c.accent} opacity-20 blur-2xl`} />
             <div className="relative">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold uppercase tracking-widest text-masala-700">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-masala-700">
                   {c.label}
                 </div>
-                <c.icon className="h-4 w-4 text-saffron-700" />
+                <c.icon className="h-4 w-4 shrink-0 text-saffron-700" />
               </div>
-              <div className="font-display text-3xl text-masala-900 mt-2">
+              <div className="font-display text-2xl sm:text-3xl text-masala-900 mt-2 break-words">
                 {c.value}
               </div>
             </div>

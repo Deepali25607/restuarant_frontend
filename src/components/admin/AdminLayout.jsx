@@ -82,7 +82,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 flex-col bg-white/70 dark:bg-masala-800/40 backdrop-blur-xl border-r border-saffron-200/70 dark:border-masala-700/60">
+      <aside className="hidden xl:flex w-64 flex-col bg-white/70 dark:bg-masala-800/40 backdrop-blur-xl border-r border-saffron-200/70 dark:border-masala-700/60">
         <div className="px-6 py-6 flex items-center gap-2 border-b border-saffron-200/60">
           <div
             className="h-10 w-10 rounded-full flex items-center justify-center shadow-warm overflow-hidden"
@@ -165,7 +165,7 @@ export default function AdminLayout() {
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-cream/70 dark:bg-masala-900/60 border-b border-saffron-200/60 dark:border-masala-700/60">
           <div className="h-16 px-4 md:px-8 flex items-center justify-between">
-            <div className="lg:hidden flex items-center gap-2 min-w-0">
+            <div className="xl:hidden flex items-center gap-2 min-w-0">
               <div
                 className="h-9 w-9 rounded-full flex items-center justify-center overflow-hidden"
                 style={{
@@ -182,17 +182,17 @@ export default function AdminLayout() {
               </div>
               <span className="font-display text-lg text-masala-900 truncate">{user.organization?.name || platformName}</span>
             </div>
-            <div className="hidden lg:block text-sm text-masala-700">
+            <div className="hidden xl:block text-sm text-masala-700">
               Welcome back, <span className="font-semibold text-masala-900">{user.name}</span>
             </div>
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <NotificationBell perms={user.permissions || []} />
-              {/* The sidebar (and its logout / change-password) is hidden below lg,
+              {/* The sidebar (and its logout / change-password) is hidden below xl,
                   so surface both here for phones. */}
               <button
                 onClick={() => setPwOpen(true)}
-                className="lg:hidden p-2 rounded-full hover:bg-saffron-100 dark:hover:bg-masala-700 text-masala-700 dark:text-saffron-200"
+                className="xl:hidden p-2 rounded-full hover:bg-saffron-100 dark:hover:bg-masala-700 text-masala-700 dark:text-saffron-200"
                 aria-label="Change password"
               >
                 <KeyRound className="h-4 w-4" />
@@ -202,7 +202,7 @@ export default function AdminLayout() {
                   logout()
                   navigate('/admin/login', { replace: true })
                 }}
-                className="lg:hidden p-2 rounded-full hover:bg-chilli-50 text-chilli-600"
+                className="xl:hidden p-2 rounded-full hover:bg-chilli-50 text-chilli-600"
                 aria-label="Logout"
               >
                 <LogOut className="h-4 w-4" />
@@ -210,7 +210,7 @@ export default function AdminLayout() {
             </div>
           </div>
 
-          <nav className="lg:hidden -mx-1 px-3 pb-3 flex gap-1 overflow-x-auto scrollbar-hide">
+          <nav className="xl:hidden px-3 pb-3 flex gap-1 overflow-x-auto scrollbar-hide">
             {visibleNav.map((item) => (
               <NavLink
                 key={item.to}
@@ -234,7 +234,7 @@ export default function AdminLayout() {
 
         <SubscriptionBanner />
 
-        <main className="flex-1 px-4 md:px-8 py-6">
+        <main className="flex-1 min-w-0 px-4 md:px-8 py-6">
           <Outlet />
         </main>
       </div>

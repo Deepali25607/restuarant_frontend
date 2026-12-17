@@ -264,14 +264,14 @@ export default function SuperAdmin() {
 
         {overview && (
           <>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <Stat label="Active orgs" value={`${overview.activeOrganizations}/${overview.organizations}`} icon={Building2} accent="from-saffron-500 to-chilli-600" />
               <Stat label="Total users" value={overview.totalUsers} icon={Users} accent="from-amber-500 to-orange-600" />
               <Stat label="Orders processed" value={overview.totalOrders} icon={Receipt} accent="from-emerald-500 to-emerald-700" />
               <Stat label="Platform revenue" value={`₹${overview.totalRevenue.toLocaleString()}`} icon={IndianRupee} accent="from-masala-600 to-masala-800" />
             </div>
             {overview.billing && (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Stat label="MRR" value={`₹${overview.billing.mrr.toLocaleString()}`} icon={TrendingUp} accent="from-emerald-500 to-emerald-700" />
                 <Stat label="Active trials" value={overview.billing.trials} icon={Clock} accent="from-amber-500 to-saffron-600" />
                 <Stat
@@ -351,16 +351,16 @@ export default function SuperAdmin() {
 
 function Stat({ label, value, icon: Icon, accent, hint }) {
   return (
-    <div className="card p-5 relative overflow-hidden">
+    <div className="card p-4 sm:p-5 relative overflow-hidden">
       <div className={`absolute -top-10 -right-10 h-24 w-24 rounded-full bg-gradient-to-br ${accent} opacity-20 blur-2xl`} />
       <div className="relative">
-        <div className="flex items-center justify-between">
-          <div className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
             {label}
           </div>
-          <Icon className="h-4 w-4 text-saffron-700 dark:text-saffron-300" />
+          <Icon className="h-4 w-4 shrink-0 text-saffron-700 dark:text-saffron-300" />
         </div>
-        <div className="font-display text-2xl mt-2">{value}</div>
+        <div className="font-display text-xl sm:text-2xl mt-2 break-words">{value}</div>
         {hint && (
           <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {hint}

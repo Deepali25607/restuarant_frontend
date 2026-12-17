@@ -57,7 +57,7 @@ export default function AdminLoyalty() {
       </div>
 
       {data.summary && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Stat label="Members" value={data.summary.members} icon={UsersIcon} accent="from-saffron-500 to-chilli-600" />
           <Stat label="Points outstanding" value={data.summary.points.toLocaleString()} icon={Star} accent="from-amber-500 to-orange-600" />
           <Stat label="Lifetime visits" value={data.summary.visits.toLocaleString()} icon={Sparkles} accent="from-emerald-500 to-emerald-700" />
@@ -85,8 +85,10 @@ export default function AdminLoyalty() {
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-saffron-50/60 dark:bg-masala-700/40">
+          {/* Below md each row stacks into a card (block/flex display); from md up
+              it is a normal table. */}
+          <table className="w-full text-sm block md:table">
+            <thead className="hidden md:table-header-group bg-saffron-50/60 dark:bg-masala-700/40">
               <tr className="text-left text-xs uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
                 <th className="px-4 py-3">Member</th>
                 <th className="px-4 py-3">Points</th>
@@ -96,7 +98,7 @@ export default function AdminLoyalty() {
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-saffron-100 dark:divide-masala-700">
+            <tbody className="block md:table-row-group divide-y divide-saffron-100 dark:divide-masala-700">
               {data.items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center" style={{ color: 'var(--text-muted)' }}>
@@ -105,8 +107,8 @@ export default function AdminLoyalty() {
                 </tr>
               ) : (
                 data.items.map((m) => (
-                  <tr key={m.phone} className="hover:bg-saffron-50/40 dark:hover:bg-masala-700/30">
-                    <td className="px-4 py-3">
+                  <tr key={m.phone} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 md:p-0 md:table-row hover:bg-saffron-50/40 dark:hover:bg-masala-700/30">
+                    <td className="block w-full md:w-auto md:table-cell px-0 py-0 md:px-4 md:py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-9 w-9 rounded-full bg-curry-gradient text-white text-sm font-bold flex items-center justify-center">
                           {(m.name?.[0] || m.phone[0]).toUpperCase()}
@@ -119,18 +121,19 @@ export default function AdminLoyalty() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3">
                       <span className="inline-flex items-center gap-1 text-saffron-700 dark:text-saffron-300 font-semibold">
                         <Star className="h-3.5 w-3.5 fill-current" />
                         {m.points}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{m.visits}</td>
-                    <td className="px-4 py-3 font-display">₹{m.totalSpent.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3"><span className="md:hidden text-[10px] uppercase tracking-widest mr-1" style={{ color: 'var(--text-muted)' }}>Visits</span>{m.visits}</td>
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3 font-display"><span className="md:hidden text-[10px] uppercase tracking-widest mr-1" style={{ color: 'var(--text-muted)' }}>Spend</span>₹{m.totalSpent.toLocaleString()}</td>
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                      <span className="md:hidden text-[10px] uppercase tracking-widest mr-1" style={{ color: 'var(--text-muted)' }}>Last</span>
                       {new Date(m.lastVisitAt).toLocaleDateString()}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="block md:table-cell px-0 py-0 md:px-4 md:py-3 ml-auto md:ml-0 text-right">
                       <button onClick={() => openHistory(m)} className="btn-ghost !py-1.5 !px-3 text-xs">
                         History
                       </button>
@@ -218,16 +221,16 @@ export default function AdminLoyalty() {
 
 function Stat({ label, value, icon: Icon, accent }) {
   return (
-    <div className="card p-5 relative overflow-hidden">
+    <div className="card p-4 sm:p-5 relative overflow-hidden">
       <div className={`absolute -top-10 -right-10 h-24 w-24 rounded-full bg-gradient-to-br ${accent} opacity-20 blur-2xl`} />
       <div className="relative">
-        <div className="flex items-center justify-between">
-          <div className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
             {label}
           </div>
-          <Icon className="h-4 w-4 text-saffron-700 dark:text-saffron-300" />
+          <Icon className="h-4 w-4 shrink-0 text-saffron-700 dark:text-saffron-300" />
         </div>
-        <div className="font-display text-2xl mt-2">{value}</div>
+        <div className="font-display text-xl sm:text-2xl mt-2 break-words">{value}</div>
       </div>
     </div>
   )

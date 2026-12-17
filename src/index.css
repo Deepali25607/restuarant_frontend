@@ -105,7 +105,10 @@
     background: var(--chip-bg);
   }
   .card {
-    @apply rounded-3xl backdrop-blur-xl shadow-warm;
+    /* min-w-0: as a grid/flex child a card must be able to shrink below its
+       content (e.g. a wide table), so the table scrolls inside the card
+       instead of pushing the card off-screen on phones. */
+    @apply rounded-3xl backdrop-blur-xl shadow-warm min-w-0;
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--text);

@@ -293,7 +293,7 @@ export default function AdminReports() {
     return (
       <div className="space-y-4">
         <div className="h-8 w-64 rounded-full bg-saffron-100 dark:bg-masala-800 animate-pulse" />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="card h-28 animate-pulse" />
           ))}
@@ -880,7 +880,7 @@ function DishesTab({ data, sym }) {
   const { dishes, categories, inventory, totals } = data
   return (
     <>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Items sold" value={fmtNum(totals.itemsSold)} icon={ChefHat} />
         <StatCard label="Dishes ordered" value={fmtNum(dishes.distinctSold)} icon={PackageOpen} sub={`${dishes.zeroSales.length} had zero sales`} />
         <StatCard

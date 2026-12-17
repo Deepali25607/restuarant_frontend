@@ -103,14 +103,14 @@ export default function AdminExpenses() {
         </button>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="card p-5 relative overflow-hidden">
           <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-chilli-200/50 blur-2xl" />
           <div className="relative">
             <div className="text-xs font-semibold uppercase tracking-widest text-masala-700">
               Total spent
             </div>
-            <div className="font-display text-3xl text-masala-900 mt-2">
+            <div className="font-display text-2xl sm:text-3xl text-masala-900 mt-2 break-words">
               ₹{totals.sum.toLocaleString()}
             </div>
             <div className="text-xs text-masala-600 mt-1">{data.expenses.length} entries</div>
