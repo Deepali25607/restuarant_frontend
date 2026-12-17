@@ -3,7 +3,8 @@ import { motion } from 'framer-motion'
 import { QrCode, Upload, Loader2, Save, Trash2, Image as ImageIcon, Wallet, Table2, BedDouble, ShoppingBag, BadgeIndianRupee, CreditCard, Clock, Percent } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
-import { fetchOrgSettings, updateOrgSettings, uploadImage } from '../../lib/api'
+import { fetchOrgSettings, updateOrgSettings, uploadImage, me } from '../../lib/api'
+import { useAuthStore } from '../../store/useAuthStore'
 
 export default function AdminSettings() {
   const [settings, setSettings] = useState(null)
@@ -95,6 +96,11 @@ export default function AdminSettings() {
       setPayLater(Boolean(updated.payLaterEnabled))
       setGstRate(String(Number.isFinite(updated.gstRate) ? updated.gstRate : 5))
       setTaxLabel(updated.taxLabel || 'GST')
+      // Refresh the signed-in user so the sidebar picks up channel changes
+      // (e.g. hides Rooms when room service is turned off).
+      me()
+        .then((u) => useAuthStore.getState().updateUser(u))
+        .catch(() => {})
       toast.success('Settings saved')
     } catch (e) {
       const msg = e?.response?.data?.message || e.message
@@ -345,7 +351,7 @@ function ToggleRow({ icon: Icon, label, desc, checked, onChange, disabled = fals
       >
         <span
           className={clsx(
-            'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition',
+            'theme-fixed absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition',
             checked ? 'left-[22px]' : 'left-0.5',
           )}
         />

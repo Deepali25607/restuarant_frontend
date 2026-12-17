@@ -187,3 +187,133 @@
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Dark-mode palette remap.
+   Many components use light-theme utilities (text-masala-900, bg-cream,
+   border-saffron-200, ...) without a dark: counterpart, which rendered as
+   dark-on-dark. These rules flip them in dark mode. `:where(.dark)` keeps the
+   specificity equal to the original utility (hover: rules get one extra class
+   because Tailwind emits variants last), so this rule wins over it, while an
+   explicit dark: class on an element still wins over this. Add `theme-fixed` to an element that must stay light (QR codes,
+   switch knobs); the bulk QR print sheet is excluded automatically.
+   ------------------------------------------------------------------------ */
+
+/* Primary text */
+:where(.dark) .text-ink:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-masala-900:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-masala-800:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:text-masala-900:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover,
+.dark .hover\:text-masala-800:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  color: var(--text);
+}
+
+/* Secondary text */
+:where(.dark) .text-masala-700:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-masala-600:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  color: var(--text-muted);
+}
+
+/* Tertiary text */
+:where(.dark) .text-masala-500:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  color: #cc8a4f;
+}
+
+/* Saffron accents */
+:where(.dark) .text-saffron-700:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-saffron-800:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-saffron-900:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:text-saffron-700:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover,
+.dark .hover\:text-saffron-900:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  color: #fdba74;
+}
+:where(.dark) .text-saffron-600:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  color: #fb923c;
+}
+
+/* Chilli accents */
+:where(.dark) .text-chilli-700:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-chilli-800:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .text-chilli-900:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:text-chilli-700:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  color: #fca5a5;
+}
+:where(.dark) .text-chilli-600:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:text-chilli-600:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  color: #f87171;
+}
+
+/* Light surfaces */
+:where(.dark) .bg-white:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-cream:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: var(--surface-solid);
+}
+:where(.dark) .bg-white\/70:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-white\/80:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-white\/95:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-cream\/60:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-cream\/70:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-cream\/80:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:bg-white:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  background-color: var(--surface-elevated);
+}
+:where(.dark) .\!bg-white:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .\!bg-cream:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: var(--surface-solid) !important;
+}
+
+/* Tinted fills */
+:where(.dark) .bg-saffron-50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-50\/50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-50\/60:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-50\/70:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:bg-saffron-50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover,
+.dark .hover\:bg-saffron-50\/40:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  background-color: rgba(124, 45, 18, 0.22);
+}
+:where(.dark) .bg-saffron-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-100\/60:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:bg-saffron-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  background-color: rgba(124, 45, 18, 0.38);
+}
+:where(.dark) .bg-saffron-200:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-200\/40:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-saffron-200\/50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: rgba(154, 52, 18, 0.45);
+}
+:where(.dark) .bg-chilli-50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+.dark .hover\:bg-chilli-50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)):hover {
+  background-color: rgba(127, 29, 29, 0.22);
+}
+:where(.dark) .bg-chilli-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .bg-chilli-200\/50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: rgba(127, 29, 29, 0.38);
+}
+:where(.dark) .bg-chilli-200:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: rgba(153, 27, 27, 0.5);
+}
+:where(.dark) .bg-masala-50:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: rgba(74, 42, 28, 0.4);
+}
+:where(.dark) .bg-masala-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  background-color: rgba(105, 59, 34, 0.55);
+}
+
+/* Hairlines */
+:where(.dark) .border-saffron-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-saffron-200:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-saffron-200\/60:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-saffron-200\/70:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-saffron-200\/80:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-masala-200:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  border-color: var(--border-soft);
+}
+:where(.dark) .border-chilli-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)),
+:where(.dark) .border-chilli-200:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) {
+  border-color: rgba(153, 27, 27, 0.55);
+}
+
+/* Table/list dividers */
+:where(.dark) .divide-saffron-100:where(:not(.theme-fixed, .theme-fixed *, .print-sheet, .print-sheet *)) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-soft);
+}

@@ -7,6 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { usePlatformStore } from '../../store/usePlatformStore'
 import ThemeToggle from '../ThemeToggle'
 import { getSocket } from '../../lib/socket'
+import { me } from '../../lib/api'
 import SubscriptionBanner from './SubscriptionBanner'
 import NotificationBell from './NotificationBell'
 import ChangePasswordModal from '../ChangePasswordModal'
@@ -15,8 +16,8 @@ const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, perm: 'dashboard.view' },
   { to: '/admin/orders', label: 'Live orders', icon: ClipboardList, perm: 'orders.view' },
   { to: '/admin/menu', label: 'Menu', icon: UtensilsCrossed, perm: 'menu.manage' },
-  { to: '/admin/tables', label: 'Tables', icon: Table2, perm: 'tables.view' },
-  { to: '/admin/rooms', label: 'Rooms', icon: BedDouble, perm: 'rooms.view' },
+  { to: '/admin/tables', label: 'Tables', icon: Table2, perm: 'tables.view', channel: 'table' },
+  { to: '/admin/rooms', label: 'Rooms', icon: BedDouble, perm: 'rooms.view', channel: 'room' },
   { to: '/cashier', label: 'Cashier desk', icon: Coins, perm: 'billing.collect' },
   { to: '/admin/staff', label: 'Staff', icon: Users, perm: 'staff.view' },
   { to: '/admin/expenses', label: 'Expenses', icon: Wallet, perm: 'expenses.view' },
@@ -30,12 +31,26 @@ const navItems = [
 export default function AdminLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, token, logout } = useAuthStore()
+  const { user, token, logout, updateUser } = useAuthStore()
   const platformName = usePlatformStore((s) => s.platform?.name) || 'Masala Story'
   const [pwOpen, setPwOpen] = useState(false)
+  // Ordering channels the restaurant has switched off (Settings → Ordering
+  // channels) hide their tab. Missing flags (older sessions) count as on.
+  const channels = user?.organization?.channels
   const visibleNav = navItems.filter(
-    (item) => !item.perm || (user?.permissions || []).includes(item.perm),
+    (item) =>
+      (!item.perm || (user?.permissions || []).includes(item.perm)) &&
+      (!item.channel || channels?.[item.channel] !== false),
   )
+
+  // The stored user is a login-time snapshot; refresh it so org settings
+  // changed since then (channels, branding, plan) are reflected.
+  useEffect(() => {
+    if (!token) return
+    me()
+      .then((u) => updateUser(u))
+      .catch(() => {})
+  }, [token, updateUser])
 
   useEffect(() => {
     if (!token) return

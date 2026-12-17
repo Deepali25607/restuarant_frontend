@@ -530,7 +530,7 @@ function PaymentChoiceModal({ order, qrUrl, showCash = true, tableNo, serviceTyp
               <QrCode className="h-4 w-4 text-saffron-600" />
               <FormattedMessage id="cart.payNow.scanTitle" />
             </div>
-            <div className="mt-3 mx-auto w-48 h-48 rounded-2xl bg-white border border-saffron-200 overflow-hidden flex items-center justify-center">
+            <div className="mt-3 mx-auto w-48 h-48 theme-fixed rounded-2xl bg-white border border-saffron-200 overflow-hidden flex items-center justify-center">
               <img src={qrUrl} alt="Payment QR" className="w-full h-full object-contain p-1.5" />
             </div>
             <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>

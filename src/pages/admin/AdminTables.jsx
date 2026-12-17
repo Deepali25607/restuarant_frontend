@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { QRCodeCanvas } from 'qrcode.react'
+import { Link } from 'react-router-dom'
 import {
   Table2,
   Plus,
@@ -12,6 +13,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Printer,
+  Settings,
 } from 'lucide-react'
 import clsx from 'clsx'
 import {
@@ -35,6 +37,7 @@ const customerOrigin =
 export default function AdminTables() {
   const orgSlug = useAuthStore((s) => s.user?.organization?.slug || '')
   const orgName = useAuthStore((s) => s.user?.organization?.name || '')
+  const tableChannelOff = useAuthStore((s) => s.user?.organization?.channels?.table === false)
   const [tables, setTables] = useState([])
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
@@ -94,6 +97,24 @@ export default function AdminTables() {
     } catch (err) {
       setError(err?.response?.data?.message || err.message)
     }
+  }
+
+  // Reached by URL while dine-in is switched off — the sidebar hides this tab
+  // in that case, so explain why instead of showing live table QRs.
+  if (tableChannelOff) {
+    return (
+      <div className="card p-8 max-w-xl mx-auto text-center">
+        <Table2 className="h-8 w-8 mx-auto text-saffron-600" />
+        <h1 className="font-display text-2xl mt-3">Dine-in is turned off</h1>
+        <p className="text-sm text-masala-600 mt-2">
+          Guests can&apos;t order from tables right now. Turn on Dine-in under
+          Settings → Ordering channels to manage tables and their QR codes.
+        </p>
+        <Link to="/admin/settings" className="btn-primary mt-5">
+          <Settings className="h-4 w-4" /> Open settings
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -329,7 +350,7 @@ function QRModal({ table, onClose, orgSlug }) {
 
       <div
         ref={canvasRef}
-        className="mt-6 mx-auto p-6 rounded-3xl bg-cream border-2 border-dashed border-saffron-300 w-fit"
+        className="theme-fixed mt-6 mx-auto p-6 rounded-3xl bg-cream border-2 border-dashed border-saffron-300 w-fit"
       >
         <QRCodeCanvas
           value={url}
