@@ -14,6 +14,12 @@ export function locationLabel(o, { short = false } = {}) {
   return `${isRoom ? 'Room' : 'Table'} ${n}`
 }
 
+// "9876543210" → "98765 43210" for display; tel: links use +91 + digits.
+export function formatMobile(phone) {
+  const d = String(phone || '').replace(/\D+/g, '')
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : d
+}
+
 export function locationNoun(serviceType) {
   if (serviceType === 'takeaway') return 'Takeaway'
   return serviceType === 'room' ? 'Room' : 'Table'

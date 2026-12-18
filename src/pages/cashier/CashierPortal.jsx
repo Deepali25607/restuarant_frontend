@@ -20,7 +20,8 @@ import {
   Zap,
   Sparkles,
   Phone,
-  Clock,
+  Clock,
+  Loader2,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
@@ -29,6 +30,7 @@ import {
   fetchBillingTables,
   markOrderPaid,
   markOrderPayLater,
+  setOrderTax,
   splitBill,
   paymentStatus,
   createRazorpayOrder,
@@ -40,7 +42,11 @@ import { openRazorpayCheckout } from '../../lib/razorpay'
 import { getSocket } from '../../lib/socket'
 import ThemeToggle from '../../components/ThemeToggle'
 import ChangePasswordModal from '../../components/ChangePasswordModal'
-import { locationLabel, orderLabel, orderNo } from '../../lib/location'
+import { PrinterSettingsDialog } from '../../components/admin/PrinterSettings'
+import { usePrinter } from '../../lib/printer/usePrinter'
+import { buildBill, buildKot, loadPrintImage } from '../../lib/printer/receipt'
+import { PRINT_METHODS } from '../../lib/printer/settings'
+import { locationLabel, locationNoun, orderLabel, formatMobile } from '../../lib/location'
 
 export default function CashierPortal() {
   const { user, token, logout } = useAuthStore()
@@ -52,6 +58,7 @@ export default function CashierPortal() {
   const [rzpReady, setRzpReady] = useState(false)
   const [qrUrl, setQrUrl] = useState('')
   const [pwOpen, setPwOpen] = useState(false)
+  const [printerOpen, setPrinterOpen] = useState(false)
 
   useEffect(() => {
     paymentStatus()
@@ -153,6 +160,9 @@ export default function CashierPortal() {
                 <LayoutGrid className="h-4 w-4" /> <span className="hidden sm:inline">Console</span>
               </button>
             )}
+            <button onClick={() => setPrinterOpen(true)} className="btn-ghost !px-2.5 sm:!px-4" aria-label="Printer settings">
+              <Printer className="h-4 w-4" /> <span className="hidden sm:inline">Printer</span>
+            </button>
             <button onClick={() => setPwOpen(true)} className="btn-ghost !px-2.5 sm:!px-4" aria-label="Change password">
               <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Password</span>
             </button>
@@ -203,7 +213,10 @@ export default function CashierPortal() {
             qrUrl={qrUrl}
             onClose={() => setActive(null)}
             onPaid={(order) => {
-              toast.success(`${locationLabel(order)} paid · ₹${order.amounts.total}`)
+              toast.success(`${locationLabel(order)} paid · ₹${order.amounts.total}`, {
+                description: order.payment?.change > 0 ? `Give back ₹${order.payment.change} change` : undefined,
+                duration: order.payment?.change > 0 ? 8000 : undefined,
+              })
               setActive(null)
             }}
             onPayLater={(order) => {
@@ -216,12 +229,15 @@ export default function CashierPortal() {
       </AnimatePresence>
 
       <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
+      <PrinterSettingsDialog open={printerOpen} onClose={() => setPrinterOpen(false)} />
     </div>
   )
 }
 
 function TableBillCard({ group, onOpen }) {
   const hasClaim = group.orders.some((o) => o.payment?.claimedAt && o.payment?.status !== 'paid')
+  // Takeaway guests leave a mobile number at checkout so the desk can reach them.
+  const contactPhone = group.orders.find((o) => o.contact?.phone)?.contact?.phone
   return (
     <motion.button
       layout
@@ -235,10 +251,16 @@ function TableBillCard({ group, onOpen }) {
       <div className="absolute -top-10 -right-10 h-28 w-28 rounded-full bg-saffron-200/40 blur-2xl pointer-events-none" />
       <div className="relative flex items-start justify-between">
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-masala-600">{group.serviceType === 'room' ? 'Room' : 'Table'}</div>
+          <div className="text-[11px] uppercase tracking-widest text-masala-600">{locationNoun(group.serviceType)}</div>
           <div className="font-display text-3xl text-masala-900 leading-none">
             {locationLabel(group, { short: true })}
           </div>
+          {contactPhone && (
+            // Plain text: the whole card is a button, and a link can't nest in it.
+            <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-saffron-700 dark:text-saffron-300">
+              <Phone className="h-3 w-3" /> {formatMobile(contactPhone)}
+            </span>
+          )}
         </div>
         <span className="chip">
           {group.orders.length} order{group.orders.length > 1 ? 's' : ''}
@@ -264,45 +286,55 @@ function TableBillCard({ group, onOpen }) {
   )
 }
 
-// Thermal roll geometry. `pageW` is the physical roll width (mm) fed to CSS
-// @page; `width` is the printable content area (a little narrower than the
-// roll); `scale` bumps font/QR sizes on wider paper. The page *height* is not
-// fixed here — it's measured from the rendered content at print time so the
-// slip is exactly as long as the order needs (no blank tail, no overflow).
-const PAPER = {
-  '3in': { label: 'Thermal 3-Inch', pageW: 80, width: '72mm', scale: 1 },
-  '4in': { label: 'Thermal 4-Inch', pageW: 112, width: '104mm', scale: 1.3 },
-}
-
-// Print script injected into the popup: once everything (incl. the QR image)
-// has loaded, measure the content height, set an exact-fit @page, then print.
-// Converting px → mm (96px = 25.4mm) and adding a small feed margin keeps the
-// last line off the cut edge.
-function fitAndPrintScript(pageW) {
-  return `<script>window.onload=function(){
-    var h=document.documentElement.scrollHeight;
-    var mm=Math.ceil(h*25.4/96)+4;
-    var s=document.createElement('style');
-    s.appendChild(document.createTextNode('@page{size:${pageW}mm '+mm+'mm;margin:0}'));
-    document.head.appendChild(s);
-    window.print();
-  };<\/script>`
-}
-
-function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onError }) {
+function BillModal({ group: rawGroup, rzpReady, qrUrl, onClose, onPaid, onPayLater, onError }) {
+  // Orders changed in this window (GST removed or added back), shown at once
+  // until the list refreshes with the same data.
+  const [updates, setUpdates] = useState({})
+  const group = useMemo(() => {
+    const orders = rawGroup.orders.map((o) => {
+      const u = updates[o.id]
+      return u && u.amounts?.taxWaived !== o.amounts?.taxWaived ? u : o
+    })
+    return { ...rawGroup, orders, total: orders.reduce((s, o) => s + (o.amounts?.total || 0), 0) }
+  }, [rawGroup, updates])
+  const [taxBusy, setTaxBusy] = useState(null)
+  const toggleTax = async (o) => {
+    setTaxBusy(o.id)
+    try {
+      const updated = await setOrderTax(o.id, Boolean(o.amounts?.taxWaived))
+      setUpdates((m) => ({ ...m, [o.id]: updated }))
+      toast.success(updated.amounts.taxWaived ? `GST removed · total now ₹${updated.amounts.total}` : `GST added back · total now ₹${updated.amounts.total}`)
+    } catch (e) {
+      onError(e?.response?.data?.message || e.message)
+    } finally {
+      setTaxBusy(null)
+    }
+  }
+  // Restaurant name shown in the Razorpay checkout window.
+  const orgName = useAuthStore((s) => s.user?.organization?.name)
   const [tip, setTip] = useState(0)
   const [splits, setSplits] = useState(null)
-  // Which thermal paper the cashier's printer uses. Set once, remembered.
-  const [paper, setPaper] = useState(
-    () => (typeof localStorage !== 'undefined' && localStorage.getItem('printPaper')) || '3in',
-  )
-  const choosePaper = (p) => {
-    setPaper(p)
-    try {
-      localStorage.setItem('printPaper', p)
-    } catch {
-      /* private mode — keep the in-memory choice */
+  // Per order: what the customer actually handed over, and whether a short
+  // payment has been knowingly accepted.
+  const [received, setReceived] = useState({})
+  const [acceptShort, setAcceptShort] = useState({})
+  // Printing goes through the device's printer settings (Bluetooth, print
+  // dialog, share or PDF). The pay QR is loaded up front because a print must
+  // start straight from the click.
+  const { print, profile, device } = usePrinter()
+  const org = useAuthStore((s) => s.user?.organization)
+  const [printerOpen, setPrinterOpen] = useState(false)
+  const [payQr, setPayQr] = useState(null)
+  useEffect(() => {
+    let live = true
+    loadPrintImage(qrUrl).then((img) => live && setPayQr(img))
+    return () => {
+      live = false
     }
+  }, [qrUrl])
+  const billBlocks = (o) => {
+    const c = cashState(o)
+    return buildBill(o, org, { tip, payQr, cash: c.entered ? { received: c.amount, change: c.change } : undefined })
   }
   const [loyaltyPhone, setLoyaltyPhone] = useState('')
   const [loyaltyMember, setLoyaltyMember] = useState(null)
@@ -334,11 +366,22 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
   }
 
   const pay = async (orderId, method) => {
+    const order = group.orders.find((o) => o.id === orderId)
+    const cash = cashState(order)
+    if (cash.entered) {
+      if (cash.short > 0 && !acceptShort[orderId]) {
+        return onError(`Collect ₹${cash.short} more, or tick "Accept ₹${cash.short} short".`)
+      }
+      if (cash.change > 0 && method !== 'counter') {
+        return onError('Only cash can be more than the bill. Add the extra as a tip instead.')
+      }
+    }
     try {
       const updated = await markOrderPaid(orderId, {
         method,
         tip,
         loyaltyPhone: loyaltyPhone ? loyaltyPhone.replace(/\D+/g, '').slice(-10) : undefined,
+        ...(cash.entered ? { amountPaid: cash.amount, acceptShort: cash.short > 0 } : {}),
       })
       onPaid(updated)
     } catch (e) {
@@ -363,7 +406,7 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
       const resp = await openRazorpayCheckout({
         keyId: rzpOrder.keyId,
         rzpOrder,
-        name: user?.organization?.name,
+        name: orgName,
         description: `${locationLabel(group)}`,
         onDismiss: () => onError('Customer cancelled the payment'),
       })
@@ -380,6 +423,16 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
   }
 
   const grandTotal = group.total + tip
+
+  // What's due on one order right now, and the change or shortfall against
+  // the amount the cashier typed in.
+  const cashState = (o) => {
+    const due = (o?.amounts?.total || 0) + tip
+    const raw = received[o?.id] ?? ''
+    const entered = raw !== ''
+    const amount = entered ? Math.max(0, Math.floor(Number(raw) || 0)) : due
+    return { due, entered, amount, change: Math.max(0, amount - due), short: Math.max(0, due - amount) }
+  }
 
   return (
     <motion.div
@@ -404,33 +457,30 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
             <h2 className="font-display text-2xl text-masala-900 mt-1">
               Settle the table
             </h2>
+            {group.orders.find((o) => o.contact?.phone) && (
+              <a
+                href={`tel:+91${group.orders.find((o) => o.contact?.phone).contact.phone}`}
+                className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-saffron-700 dark:text-saffron-300 hover:underline"
+                title="Call the guest"
+              >
+                <Phone className="h-3.5 w-3.5" /> {formatMobile(group.orders.find((o) => o.contact?.phone).contact.phone)}
+              </a>
+            )}
           </div>
           <button onClick={onClose} className="p-2 rounded-full hover:bg-saffron-100">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-masala-600">
-            <Printer className="h-3.5 w-3.5" /> Printer paper
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-semibold text-masala-600 dark:text-saffron-200/80">
+            <Printer className="h-3.5 w-3.5" /> {profile.name} · {PRINT_METHODS.find((m) => m.value === device.method)?.label}
           </span>
-          <div className="inline-flex rounded-full border border-saffron-200 p-0.5">
-            {Object.entries(PAPER).map(([key, cfg]) => (
-              <button
-                key={key}
-                onClick={() => choosePaper(key)}
-                className={clsx(
-                  'px-3 py-1 rounded-full text-xs font-semibold transition',
-                  paper === key
-                    ? 'bg-saffron-500 text-white'
-                    : 'text-masala-600 hover:bg-saffron-100',
-                )}
-              >
-                {cfg.label}
-              </button>
-            ))}
-          </div>
+          <button onClick={() => setPrinterOpen(true)} className="rounded-full border border-saffron-200 dark:border-masala-600 px-3 py-1 font-semibold text-saffron-700 dark:text-saffron-300 hover:bg-saffron-100 dark:hover:bg-masala-700">
+            Printer settings
+          </button>
         </div>
+        <PrinterSettingsDialog open={printerOpen} onClose={() => setPrinterOpen(false)} />
 
         {group.orders.map((o) => (
           <div key={o.id} className="mt-5 rounded-2xl border border-saffron-200 bg-white p-4">
@@ -470,10 +520,7 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
                 <span>Subtotal</span>
                 <span>₹{o.amounts?.subtotal}</span>
               </div>
-              <div className="flex justify-between text-masala-700">
-                <span>GST</span>
-                <span>₹{o.amounts?.tax}</span>
-              </div>
+              <GstRow order={o} busy={taxBusy === o.id} onToggle={() => toggleTax(o)} />
               <div className="flex justify-between font-semibold text-masala-900">
                 <span>Order total</span>
                 <span>₹{o.amounts?.total}</span>
@@ -500,6 +547,25 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
                 </span>{' '}
                 ({splits.parts} ways)
               </div>
+            )}
+
+            {o.payment?.status === 'paid' ? (
+              o.payment?.amountPaid != null && (
+                <div className="mt-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Received ₹{o.payment.amountPaid}
+                  {o.payment.change > 0 && <> · change given ₹{o.payment.change}</>}
+                  {o.amounts?.discount > 0 && <> · discount ₹{o.amounts.discount}</>}
+                </div>
+              )
+            ) : (
+              <AmountReceived
+                orderId={o.id}
+                state={cashState(o)}
+                value={received[o.id] ?? ''}
+                onChange={(v) => setReceived((m) => ({ ...m, [o.id]: v }))}
+                accepted={Boolean(acceptShort[o.id])}
+                onAccept={(v) => setAcceptShort((m) => ({ ...m, [o.id]: v }))}
+              />
             )}
 
             {o.payment?.claimedAt && o.payment?.status !== 'paid' && (
@@ -556,13 +622,13 @@ function BillModal({ group, rzpReady, qrUrl, onClose, onPaid, onPayLater, onErro
                 <Clock className="h-4 w-4" /> {o.payment?.payLater ? 'Sent to kitchen' : 'Pay Later'}
               </button>
               <button
-                onClick={() => printReceipt(o, group.tableNo, tip, qrUrl, paper)}
+                onClick={() => print(billBlocks(o), `Bill ${orderLabel(o)}`)}
                 className="btn-ghost !py-2 !px-3"
               >
                 <Printer className="h-4 w-4" /> Print
               </button>
               <button
-                onClick={() => printKOT(o, group.tableNo, paper)}
+                onClick={() => print(buildKot(o), `KOT ${orderLabel(o)}`)}
                 className="btn-ghost !py-2 !px-3"
               >
                 <Printer className="h-4 w-4" /> Print KOT
@@ -650,6 +716,123 @@ function PaymentMethodBadge({ method }) {
   )
 }
 
+// Cash tendered: type it in or tap a note, see the change to hand back. A
+// short payment must be ticked as accepted; it is recorded as a discount.
+function AmountReceived({ orderId, state, value, onChange, accepted, onAccept }) {
+  const { due, entered, change, short } = state
+  const id = `recv-${orderId}`
+  // Exact amount plus the next few round notes above it.
+  const quick = [due]
+  for (const step of [10, 50, 100, 500, 2000]) {
+    const v = Math.ceil(due / step) * step
+    if (v > due && !quick.includes(v)) quick.push(v)
+    if (quick.length >= 4) break
+  }
+  return (
+    <div className="mt-3 rounded-2xl border border-saffron-200 dark:border-masala-700 bg-saffron-50/50 dark:bg-masala-800/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={id} className="text-sm font-semibold mr-auto">Amount received</label>
+        <div className="inline-flex items-center gap-1">
+          <span className="text-masala-700 dark:text-saffron-200">₹</span>
+          <input
+            id={id}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            placeholder={String(due)}
+            value={value}
+            onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ''))}
+            aria-describedby={`${id}-result`}
+            className="w-28 rounded-xl border px-2 py-1.5 outline-none text-right font-semibold"
+            style={{ background: 'var(--input-bg)', borderColor: 'var(--input-border)', color: 'var(--text)' }}
+          />
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {quick.map((v, i) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onChange(String(v))}
+            className={clsx(
+              'rounded-full border px-2.5 py-1 text-xs font-semibold transition',
+              entered && Number(value) === v
+                ? 'bg-saffron-500 border-saffron-500 text-white'
+                : 'border-saffron-200 dark:border-masala-600 text-saffron-800 dark:text-saffron-200 hover:bg-saffron-100 dark:hover:bg-masala-700',
+            )}
+          >
+            {i === 0 ? `Exact ₹${v}` : `₹${v}`}
+          </button>
+        ))}
+        {entered && (
+          <button type="button" onClick={() => onChange('')} className="text-xs underline px-1" style={{ color: 'var(--text-muted)' }}>
+            Clear
+          </button>
+        )}
+      </div>
+      <div id={`${id}-result`} aria-live="polite" className="mt-2 text-sm">
+        {!entered ? (
+          <span style={{ color: 'var(--text-muted)' }}>Leave blank if the customer paid the exact amount.</span>
+        ) : change > 0 ? (
+          <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+            Give back ₹{change} change <span className="font-normal opacity-80">(cash only)</span>
+          </span>
+        ) : short > 0 ? (
+          <div className="space-y-1.5">
+            <div className="font-semibold text-chilli-700 dark:text-chilli-300">Short by ₹{short}</div>
+            <label className="flex items-start gap-2 text-xs cursor-pointer">
+              <input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5" />
+              <span>Accept ₹{short} short. It is recorded as a discount on this bill.</span>
+            </label>
+          </div>
+        ) : (
+          <span className="font-semibold text-emerald-700 dark:text-emerald-300">Exact amount. No change due.</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// GST line with an on/off switch, so the cashier can bill without GST.
+function GstRow({ order, busy, onToggle }) {
+  const a = order.amounts || {}
+  const waived = Boolean(a.taxWaived)
+  const paid = order.payment?.status === 'paid'
+  const nothing = !waived && !(a.tax > 0)
+  const disabled = busy || paid || nothing
+  const label = useAuthStore((s) => s.user?.organization?.taxLabel) || 'GST'
+  const title = paid ? 'This bill is paid, so GST can no longer change' : nothing ? `No ${label} on this bill` : waived ? `Add ${label} back` : `Remove ${label} from this bill`
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 text-masala-700 dark:text-saffron-200/80">
+        <label className={clsx('inline-flex items-center gap-2', disabled ? 'cursor-not-allowed' : 'cursor-pointer')} title={title}>
+          <span>{label}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!waived}
+            aria-label={`Include ${label}`}
+            disabled={disabled}
+            onClick={onToggle}
+            className={clsx(
+              'relative h-5 w-9 rounded-full transition disabled:opacity-40',
+              waived ? 'bg-masala-300 dark:bg-masala-600' : 'bg-saffron-500',
+            )}
+          >
+            <span className={clsx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all', waived ? 'left-0.5' : 'left-[18px]')} />
+          </button>
+          {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        </label>
+        <span className={clsx(waived && 'line-through opacity-60')}>₹{waived ? a.waivedTax : a.tax}</span>
+      </div>
+      {waived && (
+        <div className="mt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">{label} removed from this bill</div>
+      )}
+    </div>
+  )
+}
+
 function PayBtn({ icon, onClick, children }) {
   return (
     <button onClick={onClick} className="btn-primary !py-2 !px-3 text-xs">
@@ -657,108 +840,4 @@ function PayBtn({ icon, onClick, children }) {
       {children}
     </button>
   )
-}
-
-function printReceipt(o, tableNo, tip, qrUrl, paper = '3in') {
-  const cfg = PAPER[paper] || PAPER['3in']
-  const f = (px) => Math.round(px * cfg.scale) // scale a px value for the paper
-  const qrPx = f(150)
-  const w = window.open('', '_blank')
-  if (!w) return
-  const rows = o.items
-    .map(
-      (it) =>
-        `<tr><td>${it.qty} × ${escape(it.name)}</td><td style="text-align:right">₹${it.qty * it.price}</td></tr>`,
-    )
-    .join('')
-  const total = o.amounts.total + (tip || 0)
-  // Print a "scan to pay" QR only while the bill is still open — a paid receipt
-  // shouldn't invite another payment.
-  const showQr = qrUrl && o.payment?.status !== 'paid'
-  const qrBlock = showQr
-    ? `<div class="qr">
-         <div class="qrlabel">SCAN TO PAY · ₹${total}</div>
-         <img src="${escape(qrUrl)}" alt="Payment QR" />
-         <div class="qrhint">UPI · show this to the cashier once paid</div>
-       </div>`
-    : ''
-  w.document.write(`<html><head><title>Receipt T${tableNo}</title><style>
-    @page{size:${cfg.pageW}mm auto;margin:0}
-    html,body{margin:0}
-    body{font-family:ui-monospace,Consolas,monospace;font-size:${f(12)}px;width:${cfg.width};margin:0 auto;padding:${f(12)}px ${f(8)}px;color:#111}
-    h2{font-family:'Playfair Display',serif;color:#9a3412;margin:0;font-size:${f(20)}px}
-    .sub{letter-spacing:.3em;font-size:${f(9)}px;color:#7c2d12;text-transform:uppercase;text-align:center;margin-bottom:6px}
-    table{width:100%;border-collapse:collapse;margin-top:10px}
-    td{padding:3px 0;border-bottom:1px dashed #ddd}
-    .total{font-weight:700;font-size:${f(14)}px;margin-top:8px;border-top:2px solid #000;padding-top:6px;display:flex;justify-content:space-between}
-    .meta{margin-top:6px;color:#555}
-    .qr{margin-top:14px;padding-top:10px;border-top:1px dashed #999;text-align:center}
-    .qrlabel{font-weight:700;font-size:${f(11)}px;letter-spacing:.15em;color:#3730a3}
-    .qr img{width:${qrPx}px;height:${qrPx}px;object-fit:contain;margin:8px auto;display:block}
-    .qrhint{font-size:${f(9)}px;color:#777}
-    </style></head><body>
-    <div style="text-align:center">
-      <h2>Masala Story</h2>
-      <div class="sub">A taste of India</div>
-    </div>
-    <div class="meta">${o.serviceType === 'room' ? 'Room' : 'Table'}: <b>${locationLabel({ serviceType: o.serviceType, tableNo })}</b><br/>Order: #${escape(orderNo(o))}<br/>${new Date().toLocaleString()}</div>
-    <table>${rows}</table>
-    <div class="meta" style="margin-top:8px">Subtotal ₹${o.amounts.subtotal} · GST ₹${o.amounts.tax}${tip ? ` · Tip ₹${tip}` : ''}</div>
-    <div class="total"><span>TOTAL</span><span>₹${total}</span></div>
-    ${qrBlock}
-    <div style="text-align:center;margin-top:16px;color:#888">Thank you · Phir milenge!</div>
-    ${fitAndPrintScript(cfg.pageW)}
-    </body></html>`)
-  w.document.close()
-}
-
-// Kitchen Order Ticket — a price-free copy for the kitchen. Shows only the
-// serial number, item name and quantity (plus any cooking instructions), so
-// the line cooks see what to make without any billing noise.
-function printKOT(o, tableNo, paper = '3in') {
-  const cfg = PAPER[paper] || PAPER['3in']
-  const f = (px) => Math.round(px * cfg.scale) // scale a px value for the paper
-  const w = window.open('', '_blank')
-  if (!w) return
-  const rows = o.items
-    .map(
-      (it, i) =>
-        `<tr><td class="sno">${i + 1}</td><td class="item">${escape(it.name)}${
-          it.instructions
-            ? `<div class="note">✎ ${escape(it.instructions)}</div>`
-            : ''
-        }</td><td class="qty">${it.qty}</td></tr>`,
-    )
-    .join('')
-  const loc = locationLabel({ serviceType: o.serviceType, tableNo })
-  w.document.write(`<html><head><title>KOT ${escape(loc)}</title><style>
-    @page{size:${cfg.pageW}mm auto;margin:0}
-    html,body{margin:0}
-    body{font-family:ui-monospace,Consolas,monospace;font-size:${f(13)}px;width:${cfg.width};margin:0 auto;padding:${f(12)}px ${f(8)}px;color:#111}
-    h2{font-family:'Playfair Display',serif;color:#9a3412;margin:0;text-align:center;font-size:${f(22)}px}
-    .sub{letter-spacing:.3em;font-size:${f(10)}px;color:#7c2d12;text-transform:uppercase;text-align:center;margin:4px 0 8px;font-weight:700}
-    .meta{margin-top:6px;color:#333;font-size:${f(12)}px}
-    table{width:100%;border-collapse:collapse;margin-top:10px}
-    th{text-align:left;font-size:${f(10)}px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid #000;padding:4px 0}
-    td{padding:6px 0;border-bottom:1px dashed #ccc;vertical-align:top}
-    .sno{width:${f(28)}px;font-weight:700}
-    .qty{text-align:right;width:${f(36)}px;font-weight:700;font-size:${f(15)}px}
-    .item{font-weight:600}
-    .note{font-weight:400;font-size:${f(11)}px;color:#b91c1c;margin-top:2px}
-    th.qty{text-align:right}
-    </style></head><body>
-    <h2>K.O.T</h2>
-    <div class="sub">Kitchen Order Ticket</div>
-    <div class="meta">${o.serviceType === 'room' ? 'Room' : o.serviceType === 'takeaway' ? 'Takeaway' : 'Table'}: <b>${escape(loc)}</b><br/>Order: #${escape(orderNo(o))}<br/>${new Date().toLocaleString()}</div>
-    <table>
-      <thead><tr><th class="sno">#</th><th>Item</th><th class="qty">Qty</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    ${fitAndPrintScript(cfg.pageW)}
-    </body></html>`)
-  w.document.close()
-}
-
-function escape(s) {
-  return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
 }

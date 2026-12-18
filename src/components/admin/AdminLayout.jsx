@@ -82,7 +82,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden xl:flex w-64 flex-col bg-white/70 dark:bg-masala-800/40 backdrop-blur-xl border-r border-saffron-200/70 dark:border-masala-700/60">
+      <aside className="hidden xl:flex w-64 shrink-0 flex-col sticky top-0 h-screen self-start bg-white/70 dark:bg-masala-800/40 backdrop-blur-xl border-r border-saffron-200/70 dark:border-masala-700/60">
         <div className="px-6 py-6 flex items-center gap-2 border-b border-saffron-200/60">
           <div
             className="h-10 w-10 rounded-full flex items-center justify-center shadow-warm overflow-hidden"
@@ -108,7 +108,7 @@ export default function AdminLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-1">
           {visibleNav.map((item) => (
             <NavLink
               key={item.to}

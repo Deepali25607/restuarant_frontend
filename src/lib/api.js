@@ -73,6 +73,11 @@ api.interceptors.response.use(
     if (err?.response?.status === 401) {
       useAuthStore.getState().logout()
     }
+    // The account is waiting on a new password (admin reset): raise the
+    // set-password prompt instead of failing silently.
+    if (err?.response?.status === 403 && err?.response?.data?.code === 'password_change_required') {
+      useAuthStore.getState().updateUser({ mustChangePassword: true })
+    }
     // 402 = subscription gate. Log the tenant user out so they hit the login
     // page (where the gate's clear error message renders) instead of seeing
     // mysterious 402s scattered through the UI.
@@ -181,6 +186,10 @@ export const createStaff = (payload) =>
   api.post('/admin/staff', payload).then((r) => r.data)
 export const updateStaff = (id, patch) =>
   api.patch(`/admin/staff/${id}`, patch).then((r) => r.data)
+// One-time reset: returns { user, temporaryPassword }. The password is shown
+// to the admin once; the person must replace it at their next sign-in.
+export const resetStaffPassword = (id) =>
+  api.post(`/admin/staff/${id}/reset-password`).then((r) => r.data)
 export const deleteStaff = (id) =>
   api.delete(`/admin/staff/${id}`).then((r) => r.data)
 export const fetchPermissionCatalog = () =>
@@ -205,6 +214,10 @@ export const fetchBillingTables = () =>
   api.get('/admin/billing/tables').then((r) => r.data)
 export const markOrderPaid = (id, payload) =>
   api.post(`/admin/orders/${id}/pay`, payload).then((r) => r.data)
+// Make GST optional on one unpaid bill: include = false removes it, true adds
+// the removed amount back.
+export const setOrderTax = (id, include) =>
+  api.post(`/admin/orders/${id}/tax`, { include }).then((r) => r.data)
 export const markOrderPayLater = (id) =>
   api.post(`/admin/orders/${id}/pay-later`).then((r) => r.data)
 export const splitBill = (id, parts) =>
@@ -222,6 +235,10 @@ export const deleteExpense = (id) =>
 // Restaurant settings (self-service for the tenant admin/manager).
 export const fetchOrgSettings = () =>
   api.get('/admin/organization').then((r) => r.data)
+// Settings > Company profile: "Find from address" for the restaurant's own map pin.
+export const geocodeMyOrgAddress = (parts) =>
+  api.post('/admin/organization/geocode', parts).then((r) => r.data)
+
 export const updateOrgSettings = (patch) =>
   api.patch('/admin/organization', patch).then((r) => r.data)
 
@@ -271,3 +288,14 @@ export const fetchLoyaltyMembers = (params) =>
   api.get('/admin/loyalty', { params }).then((r) => r.data)
 export const fetchLoyaltyHistory = (phone) =>
   api.get(`/admin/loyalty/${phone}/history`).then((r) => r.data)
+
+// Receipt-printer profiles shared by every till in the organisation. Anyone
+// signed in can read them; only admins can change them.
+export const fetchPrinterProfiles = () =>
+  api.get('/admin/printer-profiles').then((r) => r.data)
+export const createPrinterProfile = (payload) =>
+  api.post('/admin/printer-profiles', payload).then((r) => r.data)
+export const updatePrinterProfile = (id, patch) =>
+  api.patch(`/admin/printer-profiles/${id}`, patch).then((r) => r.data)
+export const deletePrinterProfile = (id) =>
+  api.delete(`/admin/printer-profiles/${id}`).then((r) => r.data)

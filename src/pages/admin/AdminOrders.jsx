@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { formatAge } from '../../lib/time'
 import { motion } from 'framer-motion'
-import { Activity, Filter, ChefHat, Bell, CheckCircle2, Clock, Flame, HandPlatter, Soup, AlertTriangle, ArrowRight, Loader2, Lock, QrCode } from 'lucide-react'
+import { Activity, Filter, ChefHat, Bell, CheckCircle2, Clock, Flame, HandPlatter, Soup, AlertTriangle, ArrowRight, Loader2, Lock, QrCode, Phone } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
 import { fetchAdminOrders, setOrderStatus } from '../../lib/api'
 import { getSocket } from '../../lib/socket'
-import { locationLabel, orderLabel } from '../../lib/location'
+import { locationLabel, locationNoun, orderLabel, formatMobile } from '../../lib/location'
 
 const STATUSES = [
   { key: 'received', label: 'Received', icon: Bell, tone: 'bg-saffron-100 text-saffron-800' },
@@ -166,7 +166,7 @@ function OrderCard({ order, onSetStatus }) {
       <div className="flex items-start justify-between">
         <div>
           <div className="text-[11px] uppercase tracking-widest text-masala-600 dark:text-saffron-300">
-            {order.serviceType === 'room' ? 'Room' : 'Table'}
+            {locationNoun(order.serviceType)}
           </div>
           <div className="font-display text-2xl leading-none" style={{ color: 'var(--text)' }}>
             {locationLabel(order, { short: true })}
@@ -174,6 +174,15 @@ function OrderCard({ order, onSetStatus }) {
           <div className="text-[10px] font-mono mt-1" style={{ color: 'var(--text-muted)' }}>
             {orderLabel(order)}
           </div>
+          {order.contact?.phone && (
+            <a
+              href={`tel:+91${order.contact.phone}`}
+              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-saffron-700 dark:text-saffron-300 hover:underline"
+              title="Call the guest"
+            >
+              <Phone className="h-3 w-3" /> {formatMobile(order.contact.phone)}
+            </a>
+          )}
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className={clsx('inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full', status.tone)}>

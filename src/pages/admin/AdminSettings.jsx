@@ -1,12 +1,64 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { QrCode, Upload, Loader2, Save, Trash2, Image as ImageIcon, Wallet, Table2, BedDouble, ShoppingBag, BadgeIndianRupee, CreditCard, Clock, Percent } from 'lucide-react'
+import { QrCode, Upload, Loader2, Save, Trash2, Image as ImageIcon, Wallet, Building2, Settings as SettingsIcon, Table2, BedDouble, ShoppingBag, BadgeIndianRupee, CreditCard, Clock, Percent, Printer } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
 import { fetchOrgSettings, updateOrgSettings, uploadImage, me } from '../../lib/api'
 import { useAuthStore } from '../../store/useAuthStore'
+import CompanyProfile from '../../components/admin/CompanyProfile'
+import PrinterSettings from '../../components/admin/PrinterSettings'
+
+const TABS = [
+  { key: 'profile', label: 'Company profile', icon: Building2 },
+  { key: 'payments', label: 'Payments & ordering', icon: Wallet },
+  { key: 'printer', label: 'Printer', icon: Printer },
+]
 
 export default function AdminSettings() {
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'profile'
+  return (
+    <div className="max-w-3xl">
+      <span className="eyebrow">
+        <SettingsIcon className="h-3.5 w-3.5" /> Settings
+      </span>
+      <h1 className="section-heading mt-1">Settings</h1>
+      <div role="tablist" aria-label="Settings sections" className="mt-4 flex gap-1 border-b border-saffron-200/70 dark:border-masala-700 overflow-x-auto">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            id={`settings-tab-${t.key}`}
+            aria-selected={tab === t.key}
+            aria-controls={`settings-panel-${t.key}`}
+            onClick={() => setParams({ tab: t.key }, { replace: true })}
+            className={clsx(
+              'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap transition',
+              tab === t.key
+                ? 'border-saffron-600 text-saffron-700 dark:text-saffron-300'
+                : 'border-transparent text-masala-600 dark:text-saffron-200/70 hover:text-saffron-700',
+            )}
+          >
+            <t.icon className="h-4 w-4" /> {t.label}
+          </button>
+        ))}
+      </div>
+      {/* Both panels stay mounted so unsaved edits survive switching tabs. */}
+      <div role="tabpanel" id="settings-panel-profile" aria-labelledby="settings-tab-profile" hidden={tab !== 'profile'} className="mt-6">
+        <CompanyProfile />
+      </div>
+      <div role="tabpanel" id="settings-panel-payments" aria-labelledby="settings-tab-payments" hidden={tab !== 'payments'} className="mt-6">
+        <PaymentSettings />
+      </div>
+      <div role="tabpanel" id="settings-panel-printer" aria-labelledby="settings-tab-printer" hidden={tab !== 'printer'} className="mt-6">
+        <PrinterSettings />
+      </div>
+    </div>
+  )
+}
+
+function PaymentSettings() {
   const [settings, setSettings] = useState(null)
   const [paymentQrUrl, setPaymentQrUrl] = useState('')
   const [tableEnabled, setTableEnabled] = useState(true)
@@ -112,11 +164,8 @@ export default function AdminSettings() {
   }
 
   return (
-    <div className="max-w-3xl">
-      <span className="eyebrow">
-        <Wallet className="h-3.5 w-3.5" /> Settings
-      </span>
-      <h1 className="section-heading mt-1">Payment &amp; QR code</h1>
+    <div>
+      <h2 className="font-display text-2xl" style={{ color: 'var(--text)' }}>Payment &amp; QR code</h2>
       <p className="mt-2 text-sm text-masala-600 dark:text-saffron-200/70">
         Upload the UPI / payment QR code customers will scan to pay after placing an
         order. Leave it empty to offer cash-at-counter only.

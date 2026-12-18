@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FormattedMessage, useIntl } from 'react-intl'
@@ -24,6 +24,14 @@ import DishImage from '../components/DishImage'
 import clsx from 'clsx'
 import { useOrgStore } from '../store/useOrgStore'
 import { locationLabel, orderLabel } from '../lib/location'
+
+// Same rule as the server: keep the last 10 digits (tolerates +91 / 0
+// prefixes and spaces), then require an Indian mobile number (starts 6–9).
+const mobileDigits = (raw) => {
+  const d = String(raw || '').replace(/\D+/g, '')
+  return d.length >= 10 ? d.slice(-10) : d
+}
+const isValidMobile = (raw) => /^[6-9]\d{9}$/.test(mobileDigits(raw))
 
 export default function Cart() {
   const intl = useIntl()
@@ -75,11 +83,26 @@ export default function Cart() {
     if (keys.length && !keys.includes(payment)) setPayment(keys[0])
   }, [availableKeys, payment])
 
-  // Loyalty
-  const [loyaltyPhone, setLoyaltyPhone] = useState('')
+  // Loyalty. For takeaway the same number doubles as the required contact
+  // number, so the guest types it once.
+  const isTakeaway = serviceType === 'takeaway'
+  const [loyaltyPhone, setLoyaltyPhoneRaw] = useState('')
   const [loyaltyMember, setLoyaltyMember] = useState(null) // { exists, points, name }
   const [loyaltyChecked, setLoyaltyChecked] = useState(false)
   const [redeemUsing, setRedeemUsing] = useState(false)
+  const [phoneError, setPhoneError] = useState('')
+  const contactRef = useRef(null)
+  // Editing the number invalidates an earlier rewards lookup: points looked up
+  // for one number must never be redeemed against another.
+  const setLoyaltyPhone = (v) => {
+    setLoyaltyPhoneRaw(v)
+    setPhoneError('')
+    if (loyaltyChecked) {
+      setLoyaltyChecked(false)
+      setLoyaltyMember(null)
+      setRedeemUsing(false)
+    }
+  }
 
   useEffect(() => {
     paymentStatus()
@@ -150,6 +173,7 @@ export default function Cart() {
         loyaltyPhone && loyaltyChecked
           ? { phone: loyaltyPhone.replace(/\D+/g, '').slice(-10), redeem: loyaltyDiscount }
           : undefined,
+      contact: isTakeaway ? { phone: mobileDigits(loyaltyPhone) } : undefined,
     })
   }
 
@@ -160,7 +184,17 @@ export default function Cart() {
     navigate(`/track/${order.id}`)
   }
 
+  const flagPhone = (message) => {
+    setPhoneError(message)
+    contactRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    contactRef.current?.querySelector('input')?.focus({ preventScroll: true })
+  }
+
   const submit = async () => {
+    if (isTakeaway && !isValidMobile(loyaltyPhone)) {
+      flagPhone(intl.formatMessage({ id: loyaltyPhone.trim() ? 'cart.contact.invalid' : 'cart.contact.missing' }))
+      return
+    }
     setSubmitting(true)
     setError('')
     try {
@@ -216,6 +250,8 @@ export default function Cart() {
         })
         setError(msg)
         navigate('/menu')
+      } else if (e?.response?.data?.code === 'contact_phone_required') {
+        flagPhone(intl.formatMessage({ id: 'cart.contact.invalid' }))
       } else {
         const msg = e?.response?.data?.message || e?.message || 'Could not place order'
         toast.error(msg)
@@ -355,9 +391,13 @@ export default function Cart() {
         </ul>
 
         <aside className="card p-5 lg:sticky lg:top-20 space-y-5">
+          {isTakeaway && (
+            <ContactField ref={contactRef} phone={loyaltyPhone} setPhone={setLoyaltyPhone} error={phoneError} />
+          )}
           <LoyaltyPanel
             phone={loyaltyPhone}
             setPhone={setLoyaltyPhone}
+            phoneFromContact={isTakeaway}
             member={loyaltyMember}
             checked={loyaltyChecked}
             redeemUsing={redeemUsing}
@@ -579,9 +619,57 @@ function PaymentChoiceModal({ order, qrUrl, showCash = true, tableNo, serviceTyp
   )
 }
 
+// Required mobile number for takeaway orders: staff use it to reach the
+// guest, since there's no table to walk to.
+function ContactField({ ref, phone, setPhone, error }) {
+  const intl = useIntl()
+  return (
+    <div ref={ref}>
+      <label htmlFor="contact-phone" className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+        <FormattedMessage id="cart.contact.label" /> <span className="text-chilli-600 dark:text-chilli-300" aria-hidden="true">*</span>
+      </label>
+      <div
+        className={clsx(
+          'mt-2 flex items-center gap-2 rounded-full border px-3 py-1.5 transition',
+          error ? 'border-chilli-500 ring-2 ring-chilli-200 dark:ring-chilli-900' : '',
+        )}
+        style={{ background: 'var(--input-bg)', borderColor: error ? undefined : 'var(--input-border)' }}
+      >
+        <Phone className="h-4 w-4 opacity-60" />
+        <span className="text-sm opacity-60">+91</span>
+        <input
+          id="contact-phone"
+          type="tel"
+          autoComplete="tel-national"
+          inputMode="numeric"
+          required
+          aria-required="true"
+          aria-invalid={Boolean(error)}
+          aria-describedby="contact-phone-hint"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder={intl.formatMessage({ id: 'cart.loyalty.phone' })}
+          maxLength={15}
+          className="flex-1 bg-transparent outline-none text-sm py-1"
+          style={{ color: 'var(--text)' }}
+        />
+      </div>
+      <p
+        id="contact-phone-hint"
+        role={error ? 'alert' : undefined}
+        className={clsx('mt-1.5 text-[11px]', error && 'text-chilli-700 dark:text-chilli-300 font-semibold')}
+        style={error ? undefined : { color: 'var(--text-muted)' }}
+      >
+        {error || <FormattedMessage id="cart.contact.hint" />}
+      </p>
+    </div>
+  )
+}
+
 function LoyaltyPanel({
   phone,
   setPhone,
+  phoneFromContact,
   member,
   checked,
   redeemUsing,
@@ -608,6 +696,17 @@ function LoyaltyPanel({
         </div>
       </div>
 
+      {phoneFromContact ? (
+        // Takeaway: the number is entered once, in the contact field above.
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            <FormattedMessage id="cart.loyalty.usesContact" />
+          </span>
+          <button onClick={onLookup} className="btn-secondary !py-1.5 !px-3 text-xs shrink-0">
+            <FormattedMessage id="cart.loyalty.lookup" />
+          </button>
+        </div>
+      ) : (
       <div className="mt-3 flex gap-2">
         <div
           className="flex items-center gap-2 flex-1 rounded-full border px-3 py-1.5"
@@ -628,6 +727,7 @@ function LoyaltyPanel({
           <FormattedMessage id="cart.loyalty.lookup" />
         </button>
       </div>
+      )}
 
       {checked && member && (
         <div className="mt-3 text-sm space-y-2">

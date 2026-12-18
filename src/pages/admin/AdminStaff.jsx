@@ -15,6 +15,10 @@ import {
   Sparkles,
   Power,
   PowerOff,
+  Copy,
+  Check,
+  Loader2,
+  Clock,
 } from 'lucide-react'
 import clsx from 'clsx'
 import {
@@ -22,6 +26,7 @@ import {
   createStaff,
   updateStaff,
   deleteStaff,
+  resetStaffPassword,
   fetchPermissionCatalog,
   updateStaffPermissions,
 } from '../../lib/api'
@@ -51,6 +56,7 @@ export default function AdminStaff() {
   const [editing, setEditing] = useState(null)
   const [permTarget, setPermTarget] = useState(null)
   const [catalog, setCatalog] = useState(null)
+  const [resetTarget, setResetTarget] = useState(null)
 
   useEffect(() => {
     fetchStaff()
@@ -110,6 +116,16 @@ export default function AdminStaff() {
     } catch (e) {
       setError(e?.response?.data?.message || e.message)
     }
+  }
+
+  const onReset = (updated) => setStaff((s) => s.map((u) => (u.id === updated.id ? updated : u)))
+
+  // Why a row's reset button is off, or null when it can be used.
+  const resetBlocked = (u) => {
+    if (u.id === me?.id) return 'Use Change password for your own account'
+    if (u.active === false) return 'Reactivate the account first'
+    if (u.role === 'admin' && me?.role !== 'admin') return "Only an admin can reset an admin's password"
+    return null
   }
 
   const onPermsSaved = (updated) => {
@@ -178,6 +194,11 @@ export default function AdminStaff() {
                             You
                           </div>
                         )}
+                        {u.mustChangePassword && (
+                          <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-300" title="They will be asked to choose a new password when they next sign in">
+                            <Clock className="h-3 w-3" /> Password reset pending
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -224,6 +245,14 @@ export default function AdminStaff() {
                             <Pencil className="h-3.5 w-3.5" /> Edit
                           </button>
                           <button
+                            onClick={() => setResetTarget(u)}
+                            disabled={Boolean(resetBlocked(u))}
+                            title={resetBlocked(u) || 'Give a one-time temporary password'}
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border border-saffron-200 dark:border-masala-600 text-saffron-700 dark:text-saffron-300 hover:bg-saffron-50 dark:hover:bg-masala-700 disabled:opacity-40 disabled:hover:bg-transparent"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" /> Reset password
+                          </button>
+                          <button
                             onClick={() => toggleActive(u)}
                             disabled={u.id === me?.id}
                             title={u.active === false ? 'Reactivate account' : 'Deactivate account'}
@@ -254,6 +283,10 @@ export default function AdminStaff() {
           </table>
         </div>
       </div>
+
+      <AnimatePresence>
+        {resetTarget && <ResetPasswordDialog key="reset" user={resetTarget} onClose={() => setResetTarget(null)} onReset={onReset} />}
+      </AnimatePresence>
 
       <AnimatePresence>
         {editing && (
@@ -569,5 +602,131 @@ function Field({ label, value, onChange, type = 'text', disabled, icon }) {
         />
       </div>
     </label>
+  )
+}
+
+// Confirm, then show the temporary password exactly once with a copy button.
+function ResetPasswordDialog({ user, onClose, onReset }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [temp, setTemp] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const confirmReset = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await resetStaffPassword(user.id)
+      setTemp(res.temporaryPassword)
+      onReset(res.user)
+    } catch (e) {
+      setError(e?.response?.data?.message || e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(temp)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setError('Copy failed. Select the password and copy it manually.')
+    }
+  }
+
+  // Once the password is on screen, only the explicit Done button closes the
+  // dialog so it can't vanish before the admin has noted it.
+  const dismiss = () => {
+    if (!busy && !temp) onClose()
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={dismiss}
+      className="fixed inset-0 z-50 bg-masala-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <motion.div
+        initial={{ y: 20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 20, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reset-title"
+        className="card p-6 w-full max-w-md"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-full bg-curry-gradient flex items-center justify-center shadow-warm">
+              <KeyRound className="h-4 w-4 text-white" />
+            </div>
+            <h2 id="reset-title" className="font-display text-xl">
+              {temp ? 'Temporary password' : 'Reset password'}
+            </h2>
+          </div>
+          {!temp && (
+            <button onClick={dismiss} aria-label="Close" className="p-2 rounded-full hover:bg-saffron-100 dark:hover:bg-masala-700">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {!temp ? (
+          <>
+            <p className="mt-4 text-sm" style={{ color: 'var(--text)' }}>
+              Give <strong>{user.name}</strong> a one-time temporary password?
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm list-disc pl-5" style={{ color: 'var(--text-muted)' }}>
+              <li>Their current password stops working straight away.</li>
+              <li>They are signed out on every device.</li>
+              <li>At their next sign-in they must choose a new password.</li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p className="mt-4 text-sm" style={{ color: 'var(--text)' }}>
+              Share this with <strong>{user.name}</strong> ({user.email}). It is shown only once.
+            </p>
+            <div className="mt-3 flex items-center gap-2 rounded-2xl border px-4 py-3" style={{ background: 'var(--input-bg)', borderColor: 'var(--input-border)' }}>
+              <code className="flex-1 font-mono text-lg tracking-wider select-all break-all" style={{ color: 'var(--text)' }}>
+                {temp}
+              </code>
+              <button onClick={copy} className="btn-ghost !py-1.5 !px-3 shrink-0" aria-label="Copy temporary password">
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="mt-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+              They sign in with it once, then pick their own password.
+            </p>
+          </>
+        )}
+
+        {error && (
+          <div role="alert" className="mt-4 text-sm text-chilli-700 dark:text-chilli-300 bg-chilli-50 dark:bg-chilli-900/30 border border-chilli-200 dark:border-chilli-900 rounded-2xl px-3 py-2">
+            {error}
+          </div>
+        )}
+
+        <div className="mt-6 flex justify-end gap-2">
+          {!temp ? (
+            <>
+              <button onClick={dismiss} className="btn-ghost" disabled={busy}>Cancel</button>
+              <button onClick={confirmReset} className="btn-primary" disabled={busy}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                {busy ? 'Resetting…' : 'Reset password'}
+              </button>
+            </>
+          ) : (
+            <button onClick={onClose} className="btn-primary">Done</button>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }

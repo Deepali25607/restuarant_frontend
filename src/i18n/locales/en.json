@@ -116,6 +116,11 @@
   "cart.cancelled": "Payment cancelled — order still placed",
   "cart.paid": "Payment received!",
   "cart.tableOccupiedHint": "Tap the table number on the menu to switch.",
+  "cart.contact.label": "Mobile number",
+  "cart.contact.hint": "Required for takeaway, so we can reach you when your order is ready.",
+  "cart.contact.missing": "Please enter your mobile number for takeaway.",
+  "cart.contact.invalid": "Please enter a valid 10-digit mobile number.",
+  "cart.loyalty.usesContact": "Earn and redeem points with the number above.",
 
   "tracking.eyebrow": "Order #{id}",
   "tracking.title.cooking": "Your story is being cooked",

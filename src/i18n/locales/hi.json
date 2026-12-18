@@ -116,6 +116,11 @@
   "cart.cancelled": "भुगतान रद्द — ऑर्डर अब भी सक्रिय है",
   "cart.paid": "भुगतान प्राप्त हुआ!",
   "cart.tableOccupiedHint": "टेबल बदलने के लिए मेन्यू पर टेबल नंबर पर टैप करें।",
+  "cart.contact.label": "मोबाइल नंबर",
+  "cart.contact.hint": "टेकअवे के लिए ज़रूरी है, ताकि ऑर्डर तैयार होने पर हम आपसे संपर्क कर सकें।",
+  "cart.contact.missing": "कृपया टेकअवे के लिए अपना मोबाइल नंबर डालें।",
+  "cart.contact.invalid": "कृपया सही 10 अंकों का मोबाइल नंबर डालें।",
+  "cart.loyalty.usesContact": "ऊपर दिए नंबर से पॉइंट कमाएँ और इस्तेमाल करें।",
 
   "tracking.eyebrow": "ऑर्डर #{id}",
   "tracking.title.cooking": "आपकी कहानी पक रही है",

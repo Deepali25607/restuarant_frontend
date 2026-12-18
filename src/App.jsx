@@ -9,6 +9,7 @@ import Rating from './pages/Rating.jsx'
 import OrderEntry from './pages/OrderEntry.jsx'
 import Layout from './components/Layout.jsx'
 import WhitelabelHead from './components/WhitelabelHead.jsx'
+import ForcePasswordGate from './components/ForcePasswordGate.jsx'
 
 // Operations consoles are lazy-loaded so customers don't pay for them.
 const Signup = lazy(() => import('./pages/Signup.jsx'))
@@ -42,6 +43,7 @@ export default function App() {
   return (
     <>
       <WhitelabelHead />
+      <ForcePasswordGate />
     <Routes>
       {/* Platform homepage: OrderNow brand + restaurant directory. */}
       <Route path="/" element={<Home />} />
